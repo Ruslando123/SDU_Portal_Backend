@@ -48,3 +48,8 @@ infrastructure/k6/results/
 __pycache__/
 *.py[cod]
 .venv/
+
+# IDE build output and local junk
+bin/
+__pycache__/
+Claude outputs/

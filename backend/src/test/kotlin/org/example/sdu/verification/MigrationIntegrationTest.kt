@@ -8,7 +8,7 @@ import java.nio.file.Path
 class MigrationIntegrationTest : PostgresTest() {
     @Test
     fun `empty database migrates and a second validated run applies nothing`() {
-        assertEquals(8L, db.count("SELECT count(*) FROM public.flyway_schema_history WHERE success"))
+        assertEquals(9L, db.count("SELECT count(*) FROM public.flyway_schema_history WHERE success"))
         assertEquals(0, db.flyway().migrate().migrationsExecuted)
         assertTrue(db.flyway().validateWithResult().validationSuccessful)
         assertEquals("18.6", db.value("SHOW server_version"))

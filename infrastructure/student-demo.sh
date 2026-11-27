@@ -113,6 +113,7 @@ done
 curl -fsS "$origin/actuator/health/readiness" >/dev/null
 psql_demo < "$root/infrastructure/synthetic-demo.sql"
 psql_demo < "$root/infrastructure/student-demo.sql"
+psql_demo < "$root/infrastructure/records-demo.sql"
 if [[ "$replica_mode" == 1 ]]; then await_demo_replica; fi
 if [[ "$pooler_mode" != direct && "${SDU_DEMO_POOLER_VERIFY:-0}" == 1 ]]; then verify_demo_pooler; fi
 printf 'export SDU_BACKEND_ORIGIN=%s\nexport SDU_DEMO_STUDENT_PASSWORD=%s\nexport SDU_DEMO_ADMIN_PASSWORD=%s\nexport SDU_DEMO_DB_CONTAINER=%s\n' \

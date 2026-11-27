@@ -5,11 +5,11 @@ The SDU synthetic Student Portal and Performance Lab run locally with a Kotlin/S
 ## Clone the complete workspace
 
 ```sh
-git clone --recurse-submodules https://github.com/Ruslando123/SDU_Portal_Backend.git SDU_Portal
+git clone https://github.com/Ruslando123/SDU_Portal_Backend.git SDU_Portal
 cd SDU_Portal
 ```
 
-This private repository owns `backend/`, `infrastructure/` and shared `docs/`. `frontend/` is a Git submodule pinned to the separate private [Frontend repository](https://github.com/Ruslando123/SDU_Portal_Frontend). Authenticate Git for both repositories. If you already cloned without submodules, run `git submodule update --init --recursive`. See the [repository workflow](docs/repository-layout.md) for frontend editing and updates.
+This repository owns `backend/`, `frontend/` (Next.js Student Portal), `infrastructure/` and shared `docs/`. The frontend is an ordinary folder, not a submodule. See the [repository workflow](docs/repository-layout.md).
 
 ## Project overview and problem statement
 
@@ -203,7 +203,7 @@ The local benchmark stack was stopped after measurement. Starting it again uses 
 - [JDBC contention isolation experiment](docs/scaling/jdbc-contention-fix.md)
 - [Verified technology versions](docs/technology-versions.md), [Phase 4 executed verification](docs/phase4-verification.md)
 
-Repositories: [Backend](https://github.com/Ruslando123/SDU_Portal_Backend) owns backend code, infrastructure and shared documentation; [Frontend](https://github.com/Ruslando123/SDU_Portal_Frontend) owns the Next.js application. The backend pins its tested frontend revision as a submodule. See the [repository workflow](docs/repository-layout.md).
+Repository: [SDU_Portal_Backend](https://github.com/Ruslando123/SDU_Portal_Backend) holds backend code, the Next.js frontend in `frontend/`, infrastructure and shared documentation. See the [repository workflow](docs/repository-layout.md).
 
 ## Development roadmap
 

@@ -103,3 +103,15 @@ The isolated default retention is 24 hours from decidedAt; clients are supported
 The browser calls the same-origin Next.js proxy at `/api/student/*`. The server forwards cookies, CSRF and idempotency headers to the configured Spring origin. The Student Portal preserves one pending mutation per principal and retries it with the original key during the documented recovery window. Seat availability and the credit meter are display values, and Spring validates the write against authoritative state.
 
 If the application cannot acquire a transaction because the pinned JDBC stack confirms a transient connection failure or pool exhaustion, the HTTP advice returns `503 TEMPORARILY_UNAVAILABLE` with `Retry-After: 1`. Permanent acquisition failures retain the internal-error response.
+
+## Academic records (V9, read-only)
+
+All endpoints require a STUDENT session; identity always comes from the session, never from a parameter. Data lives in the `records` schema; `portal_runtime` has SELECT only. Synthetic data is created by `infrastructure/records-demo.sql`.
+
+| Endpoint | Response |
+| --- | --- |
+| GET /api/v1/me/profile | `studentId`, `studentNumber`, `displayName`, `program` |
+| GET /api/v1/me/grades?termId=UUID | `courses[]` of active enrollments: `code`, `title`, `credits`, `components[]` (`component`, `score` or null, `maxScore`), `earned`, `recordedPossible`, `possible`, `complete`, `total` and `letter` (null until every component is recorded) |
+| GET /api/v1/me/transcript | `program`, `terms[]` (`termCode`, `courses[]`, `credits`, `gpa`, `cumulativeGpa`), `totalCredits`, `gpa` on a 4.00 scale |
+| GET /api/v1/me/attendance?termId=UUID | `courses[]` for active sections: counts of PRESENT/LATE/EXCUSED/ABSENT over past meetings, `percent` (attended / marked), `marks[]` |
+| GET /api/v1/me/curriculum | `program`, `semesters[]` with courses and `status` COMPLETED / IN_PROGRESS / FAILED / PLANNED, `completedCredits`, `plannedCredits` |

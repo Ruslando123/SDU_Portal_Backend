@@ -16,6 +16,7 @@ class ModuleBoundaryTest {
             "enrollment" to setOf("authentication","students","catalog","sections","academicrules"),
             "schedule" to setOf("enrollment","catalog","sections"),
             "studentportal" to setOf("authentication"),
+            "records" to setOf("authentication","enrollment"),
 
             "administration" to setOf("students","catalog","sections","academicrules","enrollment"),
             "shared" to emptySet()

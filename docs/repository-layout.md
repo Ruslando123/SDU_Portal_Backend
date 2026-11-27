@@ -1,57 +1,39 @@
 # Repository layout and publishing workflow
 
-The workspace is stored in two private GitHub repositories:
+Everything lives in one GitHub repository, [SDU_Portal_Backend](https://github.com/Ruslando123/SDU_Portal_Backend):
 
-| Repository | Contents |
+| Folder | Contents |
 | --- | --- |
-| [SDU_Portal_Backend](https://github.com/Ruslando123/SDU_Portal_Backend) | `backend/`, `infrastructure/`, shared `docs/`, root configuration examples and the frontend revision pointer |
-| [SDU_Portal_Frontend](https://github.com/Ruslando123/SDU_Portal_Frontend) | Next.js Student Portal, Performance Lab, frontend tests, package lockfile and sanitized Phase 6 snapshot |
+| `backend/` | Kotlin/Spring Boot service, Flyway migrations, tests |
+| `frontend/` | Next.js Student Portal (an ordinary folder; earlier revisions pinned it as a submodule) |
+| `infrastructure/` | Demo scripts, synthetic fixtures, monitoring, k6 and benchmark tooling |
+| `docs/` | Shared design, API contracts and measured reports |
 
-The backend repository keeps its existing directory layout. The frontend is a Git submodule at `frontend/`, so Compose/demo scripts, Gradle documentation checks and server-side report readers keep their existing relative paths. Shared documentation and API contracts are maintained in the backend repository. A backend commit pins one exact frontend commit; Git does not duplicate the frontend source into the backend repository.
+Compose/demo scripts, Gradle documentation checks and server-side report readers use these relative paths.
 
 ## Get the project on another computer
 
-Authenticate Git for both private repositories, then:
-
 ```sh
-git clone --recurse-submodules https://github.com/Ruslando123/SDU_Portal_Backend.git SDU_Portal
+git clone https://github.com/Ruslando123/SDU_Portal_Backend.git SDU_Portal
 cd SDU_Portal
 ```
 
-For a checkout originally made without `--recurse-submodules`:
+Follow the [root setup guide](../README.md) or [Windows local testing guide](windows-local-quickstart.md). Cloning does not start paid cloud resources. Supply fresh local secrets using the documented scripts. Runtime `.env` files, private keys, session artifacts, database exports, generated binaries, dependency caches and raw local benchmark directories are ignored. Source scripts, Gradle wrapper and dependency lockfiles are tracked.
 
-```sh
-git submodule update --init --recursive
-```
+Cloud run artifacts remain operator-controlled local data, outside Git. Never commit session cookies or management credentials.
 
-Follow the [root setup guide](../README.md) or [Windows local testing guide](windows-local-quickstart.md). Cloning does not start paid cloud resources. Supply fresh local secrets using the documented scripts. Runtime `.env` files, private keys, session artifacts, database exports, generated binaries, dependency caches and raw local benchmark directories are ignored. Source scripts, Gradle wrapper, dependency lockfiles, written benchmark reports and the sanitized frontend Phase 6 snapshot are tracked.
-
-Cloud run artifacts remain operator-controlled local data, outside Git. A fresh checkout displays No Data / Not Tested for reports that have not been transferred through an approved sanitized export. Never copy session cookies or management credentials into the browser or commit them to either repository.
-
-## Update the complete checkout
-
-From the backend repository root:
+## Update and publish changes
 
 ```sh
 git pull --ff-only
-git submodule update --init --recursive
+git switch -c feature/short-description
+# edit, then run the backend tests and `npm run typecheck` in frontend/
+git add <reviewed-files>
+git commit -m "Describe the change"
+git push -u origin feature/short-description
 ```
 
 Commit or safely preserve local changes before updating. Do not use forced checkout/reset to discard another person's work.
-
-## Develop and publish frontend changes
-
-A submodule checkout can be detached at the pinned commit. Create a branch before editing:
-
-```sh
-git -C frontend switch -c codex/frontend-change
-# Edit and run the appropriate frontend checks.
-git -C frontend add <reviewed-files>
-git -C frontend commit -m "Describe the frontend change"
-git -C frontend push -u origin codex/frontend-change
-```
-
-After the frontend revision is pushed (and merged when using a pull request), update the backend's `frontend` pointer to that revision and commit it together with related backend/docs changes. Push the frontend revision before publishing a backend pointer to it. Avoid `git submodule update --remote` when reproducing a historical benchmark: use the exact pinned commit instead.
 
 ## Release evidence
 

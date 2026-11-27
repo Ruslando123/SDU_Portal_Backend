@@ -1,0 +1,23 @@
+{
+  "name": "sdu-student-portal-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1 --port ${SDU_DEMO_PORTAL_PORT:-3132}",
+    "build": "next build",
+    "start": "next start --hostname 127.0.0.1 --port ${SDU_DEMO_PORTAL_PORT:-3132}",
+    "typecheck": "tsc --noEmit",
+    "mock": "node tools/mock-backend.mjs"
+  },
+  "dependencies": {
+    "next": "^16.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.6.0"
+  }
+}

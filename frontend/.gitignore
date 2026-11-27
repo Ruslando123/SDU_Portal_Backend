@@ -1,0 +1,8 @@
+node_modules
+.next
+.next/*
+next-env.d.ts
+*.tsbuildinfo
+.env*
+.DS_Store
+AGENTS.md
