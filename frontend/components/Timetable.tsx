@@ -2,8 +2,8 @@
 import { useI18n } from '@/lib/i18n';
 import type { Meeting } from '@/lib/model';
 
-export type TimetableItem = { meeting: Meeting; title: string };
-type Block = { day: number; start: number; end: number; title: string; place?: string; lane: number; lanes: number };
+export type TimetableItem = { meeting: Meeting; title: string; ghost?: boolean };
+type Block = { day: number; start: number; end: number; title: string; place?: string; ghost?: boolean; lane: number; lanes: number };
 
 const HOUR_PX = 56;
 const PALETTE: [string, string][] = [
@@ -33,7 +33,7 @@ export default function Timetable({ items, timezone }: { items: TimetableItem[];
   const tz = timezone || 'Asia/Almaty';
   const seen = new Set<string>();
   const raw: Omit<Block, 'lane' | 'lanes'>[] = [];
-  for (const { meeting: m, title } of items) {
+  for (const { meeting: m, title, ghost } of items) {
     if (!m.startsAt || !m.endsAt) continue;
     let a, b;
     try { a = parts(m.startsAt, tz); b = parts(m.endsAt, tz); } catch { continue; }
@@ -41,7 +41,7 @@ export default function Timetable({ items, timezone }: { items: TimetableItem[];
     const key = `${title}|${a.day}|${a.minutes}|${b.minutes}`;
     if (seen.has(key)) continue; // the same weekly slot repeats every week
     seen.add(key);
-    raw.push({ day: a.day, start: a.minutes, end: b.minutes, title, place: m.location });
+    raw.push({ day: a.day, start: a.minutes, end: b.minutes, title, place: m.location, ghost });
   }
   if (raw.length === 0) return null;
 
@@ -78,7 +78,7 @@ export default function Timetable({ items, timezone }: { items: TimetableItem[];
             {blocks.filter((b) => b.day === d).map((b, i) => (
               <div
                 key={i}
-                className="tt-block"
+                className={b.ghost ? 'tt-block ghost' : 'tt-block'}
                 style={{
                   top: ((b.start - firstHour * 60) / 60) * HOUR_PX,
                   height: Math.max(28, ((b.end - b.start) / 60) * HOUR_PX - 2),

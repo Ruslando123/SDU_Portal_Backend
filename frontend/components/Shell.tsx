@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import LoginForm from './LoginForm';
 import { useSession } from './Session';
 import { LanguageSwitch, useI18n } from '@/lib/i18n';
-import { IconAttendance, IconBook, IconCalendar, IconCurriculum, IconFolder, IconGrades, IconHeart, IconHome, IconLogout, IconMail, IconSettings, IconShield, IconTranscript, IconUndo } from './Icons';
+import { IconAttendance, IconBook, IconCalendar, IconCurriculum, IconFolder, IconGrades, IconHeart, IconHome, IconLogout, IconMail, IconSearch, IconSettings, IconShield, IconTranscript, IconUndo } from './Icons';
 
 export default function Shell({ children }: { children: React.ReactNode }) {
   const { me, profile, displayName, loading, signOut, terms, term, setTermId } = useSession();
@@ -62,6 +62,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           {link('/student/schedule', t('menu.schedule'), path.startsWith('/student/schedule'), <IconCalendar />)}
           {link('/student/attendance', t('menu.attendance'), path.startsWith('/student/attendance'), <IconAttendance />)}
           {link('/student', t('menu.registration'), path === '/student' || path.startsWith('/student/courses'), <IconBook />)}
+          {link('/student/browse', t('menu.browser'), path.startsWith('/student/browse'), <IconSearch />)}
           {soon(t('menu.wishlist'), <IconHeart />)}
           {link('/student/withdrawals', t('menu.withdrawals'), path.startsWith('/student/withdrawals'), <IconUndo />)}
           <h4>{t('menu.info')}</h4>

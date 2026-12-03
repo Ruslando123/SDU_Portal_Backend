@@ -1,16 +1,23 @@
 'use client';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useSession } from '@/components/Session';
 import { useI18n, type Key } from '@/lib/i18n';
-import { formatDateTime } from '@/lib/model';
-import { n, useApi } from '@/lib/useApi';
+import { formatDateTime, pick } from '@/lib/model';
+import { useApi } from '@/lib/useApi';
 
 type Mark = { meetingId: string; startsAt: string; type: string; status: string | null };
 type Row = {
-  offeringId: string; code: string; title: string; total: number; marked: number;
+  offeringId: string; code: string; title: string; credits?: unknown; total: number; marked: number;
   present: number; late: number; excused: number; absent: number; percent: unknown; marks: Mark[];
 };
-const KINDS = ['PRESENT', 'LATE', 'EXCUSED', 'ABSENT'] as const;
+const LIMIT = 30; // % of all hours of a course; at LIMIT or more the student is not admitted to the final
+
+// Same as the university portal: absences divided by all hours of the course.
+function absence(c: Row) {
+  const pct = c.total ? (c.absent / c.total) * 100 : 0;
+  const tone = pct >= LIMIT ? 'over' : pct >= 20 ? 'high' : pct >= 10 ? 'mid' : 'low';
+  return { pct, tone };
+}
 
 export default function AttendancePage() {
   const { term } = useSession();
@@ -19,9 +26,6 @@ export default function AttendancePage() {
   const [open, setOpen] = useState<string | null>(null);
   const courses = data?.courses ?? [];
   const tz = term?.timezone;
-  const marked = courses.reduce((a, c) => a + c.marked, 0);
-  const attended = courses.reduce((a, c) => a + c.present + c.late + c.excused, 0);
-  const overall = marked ? (attended / marked) * 100 : null;
 
   return (
     <>
@@ -31,66 +35,71 @@ export default function AttendancePage() {
       {loading && <p className="loading">{t('common.loading')}</p>}
       {!loading && !error && courses.length === 0 && <div className="empty">{t('at.empty')}</div>}
 
-      {overall !== null && (
-        <div className="statusbox">
-          <div>
-            <div className="label">{t('at.overall')}</div>
-            <div className="value">{overall.toFixed(1)}%</div>
-            <div className="meter"><span style={{ width: `${overall}%` }} /></div>
-          </div>
-          <div className="legend">
-            {KINDS.map((k) => (
-              <span key={k} className={`att-chip att-${k}`}>{t(`at.${k}` as Key)}: {courses.reduce((a, c) => a + c[k.toLowerCase() as 'present'], 0)}</span>
-            ))}
-          </div>
+      {courses.length > 0 && (
+        <div className="tablewrap">
+          <table className="grid abs-table">
+            <thead>
+              <tr>
+                <th>{t('col.no')}</th>
+                <th>{t('col.code')}</th>
+                <th className="left">{t('at.colName')}</th>
+                <th>{t('at.colCredits')}</th>
+                <th>{t('at.colHours')}</th>
+                <th title={t('at.PRESENT')}><span className="abs-ico ok" aria-label={t('at.PRESENT')}>✓</span></th>
+                <th title={t('at.ABSENT')}><span className="abs-ico no" aria-label={t('at.ABSENT')}>✕</span></th>
+                <th title={t('at.EXCUSED')}><span className="abs-ico p" aria-label={t('at.EXCUSED')}>P</span></th>
+                <th className="abs-col">{t('at.colAbs')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {courses.map((c, i) => {
+                const abs = absence(c);
+                const dates = c.marks.filter((m) => m.status === 'ABSENT');
+                const isOpen = open === c.offeringId;
+                const credits = pick(c, 'credits');
+                return (
+                  <Fragment key={c.offeringId}>
+                    <tr className={abs.tone === 'over' ? 'abs-over' : undefined}>
+                      <td>{i + 1}</td>
+                      <td className="code">
+                        <button className="link code-btn" disabled={!dates.length} aria-expanded={isOpen}
+                          title={dates.length ? t(isOpen ? 'at.hideAbs' : 'at.showAbs') : t('at.noAbs')}
+                          onClick={() => setOpen(isOpen ? null : c.offeringId)}>{c.code}</button>
+                      </td>
+                      <td className="name">{c.title}</td>
+                      <td className="tnum">{credits === undefined ? '—' : String(credits)}</td>
+                      <td className="tnum">{c.total}</td>
+                      <td className="tnum">{c.present + c.late}</td>
+                      <td className="tnum">{c.absent}</td>
+                      <td className="tnum">{c.excused}</td>
+                      <td className="abs-col">
+                        {c.marked === 0 ? <strong>N/A</strong> : (
+                          <div className={`abs-cell abs-${abs.tone}`} title={t(`at.${abs.tone === 'over' ? 'over' : abs.tone === 'high' ? 'near' : 'ok'}` as Key)}>
+                            <div className="abs-meter" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(abs.pct)} aria-label={`${c.code} ${t('at.absences')}`}>
+                              <span style={{ width: `${Math.min(100, abs.pct)}%` }} />
+                              <i style={{ left: `${LIMIT}%` }} />
+                            </div>
+                            <span className="tnum">{abs.pct.toFixed(0)}%</span>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                    {isOpen && (
+                      <tr className="abs-dates">
+                        <td colSpan={9}>
+                          {dates.map((m) => (
+                            <span key={m.meetingId} className="att-chip att-ABSENT">{formatDateTime(m.startsAt, tz, locale)} · {m.type}</span>
+                          ))}
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
-
-      <div className="att-grid">
-        {courses.map((c) => {
-          const pct = n(c.percent);
-          const low = pct !== null && pct < 70;
-          return (
-            <article key={c.offeringId} className={`card att-card${low ? ' low' : ''}`}>
-              <div className="head">
-                <div>
-                  <div className="code-label">{c.code}</div>
-                  <h3>{c.title}</h3>
-                </div>
-                <div className={`att-pct${low ? ' bad' : ''}`}>{pct === null ? '—' : `${pct.toFixed(0)}%`}</div>
-              </div>
-              <div className="stack-bar" aria-label={t('at.rate')}>
-                {KINDS.map((k) => {
-                  const v = c[k.toLowerCase() as 'present'];
-                  return v ? <span key={k} className={`att-${k}`} style={{ flex: v }} title={`${t(`at.${k}` as Key)}: ${v}`} /> : null;
-                })}
-              </div>
-              <div className="att-counts">
-                {KINDS.map((k) => <span key={k} className={`att-chip att-${k}`}>{t(`at.${k}` as Key)} {c[k.toLowerCase() as 'present']}</span>)}
-              </div>
-              <div className="row">
-                <span className="muted small">{t('at.classes', { n: c.marked, total: c.total })}</span>
-                {low && <span className="pill bad">{t('at.warn')}</span>}
-                <span className="spacer" />
-                <button className="link small" onClick={() => setOpen(open === c.offeringId ? null : c.offeringId)}>
-                  {open === c.offeringId ? t('at.hide') : t('at.details')}
-                </button>
-              </div>
-              {open === c.offeringId && (
-                <ul className="att-list">
-                  {c.marks.map((m) => (
-                    <li key={m.meetingId}>
-                      <span>{formatDateTime(m.startsAt, tz, locale)}</span>
-                      <span className="muted small">{m.type}</span>
-                      <span className={`att-chip att-${m.status ?? 'NOT_MARKED'}`}>{t(`at.${m.status ?? 'NOT_MARKED'}` as Key)}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </article>
-          );
-        })}
-      </div>
     </>
   );
 }

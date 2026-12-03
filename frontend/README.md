@@ -22,6 +22,9 @@ No Java/Docker at hand? `npm run mock` starts a stand-in backend on :18180 (logi
 ## Pages
 
 - `/student` — catalog: search, "open seats only", pagination
+- `/student/browse` — registration browser: filters (department, credits, open seats, sort), course list and
+  section panel side by side, enroll/withdraw in place, time-conflict and credit-limit warnings, and a weekly
+  timetable that previews a section when you hover it (`?course=<id>` keeps the selection in the URL)
 - `/student/courses/[id]` — sections, instructors, meetings, seats; enroll / withdraw
 - `/student/schedule` — timetable, credit meter, withdraw, history
 

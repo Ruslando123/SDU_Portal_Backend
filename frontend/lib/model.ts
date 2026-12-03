@@ -34,7 +34,7 @@ export function readTerm(raw: unknown): Term {
   };
 }
 
-export type Course = { courseId: string; offeringId?: string; code: string; title: string; credits?: string };
+export type Course = { courseId: string; offeringId?: string; code: string; title: string; credits?: string; ects?: string };
 export function readCourse(raw: unknown): Course {
   const courseId = str(pick(raw, 'courseId', 'id')) ?? '';
   return {
@@ -43,6 +43,7 @@ export function readCourse(raw: unknown): Course {
     code: str(pick(raw, 'code', 'courseCode')) ?? '',
     title: str(pick(raw, 'title', 'name', 'courseTitle')) ?? courseId,
     credits: str(pick(raw, 'credits', 'creditHours')),
+    ects: str(pick(raw, 'ects', 'ectsCredits')),
   };
 }
 
