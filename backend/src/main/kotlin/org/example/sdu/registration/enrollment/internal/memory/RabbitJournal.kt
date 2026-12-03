@@ -13,7 +13,7 @@ import javax.net.ssl.TrustManagerFactory
 interface DecisionJournal : AutoCloseable {
     val healthy: Boolean
     fun publish(id: String, bytes: ByteArray)
-    fun projectOne(project: (ByteArray) -> Unit): Boolean
+    fun projectBatch(maxEvents: Int, project: (List<ByteArray>) -> Unit): Int
 }
 fun interface DecisionJournalFactory { fun open(): DecisionJournal }
 
@@ -68,17 +68,28 @@ class RabbitJournal(private val settings: MemorySettings) : DecisionJournal {
         check(!returned.get()) { "Decision was not routed" }
     }
     /** ACK follows the caller's committed SQL transaction. A failure leaves the delivery recoverable. */
-    override fun projectOne(project: (ByteArray) -> Unit): Boolean {
-        val message = reader.basicGet(settings.queue, false) ?: return false
-        check(message.props.deliveryMode == 2)
+    override fun projectBatch(maxEvents: Int, project: (List<ByteArray>) -> Unit): Int {
+        require(maxEvents in 1..MemorySettings.MAX_PROJECTOR_BATCH_SIZE)
+        val deliveries = ArrayList<ByteArray>(maxEvents)
+        var lastTag = 0L
         try {
-            project(message.body)
-            reader.basicAck(message.envelope.deliveryTag, false)
+            while (deliveries.size < maxEvents) {
+                val message = reader.basicGet(settings.queue, false) ?: break
+                lastTag = message.envelope.deliveryTag
+                check(message.props.deliveryMode == 2)
+                deliveries.add(message.body)
+                if (message.messageCount == 0) break
+            }
+            if (deliveries.isEmpty()) return 0
+            project(deliveries)
         } catch (failure: Throwable) {
-            if (reader.isOpen) reader.basicNack(message.envelope.deliveryTag, false, true)
+            if (lastTag != 0L && reader.isOpen) {
+                runCatching { reader.basicNack(lastTag, true, true) }.exceptionOrNull()?.let(failure::addSuppressed)
+            }
             throw failure
         }
-        return true
+        reader.basicAck(lastTag, true)
+        return deliveries.size
     }
     fun pending(): Long = reader.messageCount(settings.queue)
     override fun close() { connection.abort() }

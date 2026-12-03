@@ -1,0 +1,274 @@
+<div id="sdu-database-explorer">
+  <h2>SDU Portal · связи таблиц и транзакции</h2>
+  <div class="viz-controls">
+    <label class="form-label">Режим
+      <select class="form-select" id="sdu-db-mode">
+        <option value="schema">Связи · 22 таблицы</option>
+        <option value="enroll">Регистрация · успешная новая операция</option>
+        <option value="withdraw">Отмена · активная регистрация</option>
+      </select>
+    </label>
+    <label class="form-label" id="sdu-db-table-label">Таблица
+      <select class="form-select" id="sdu-db-table"></select>
+    </label>
+    <label class="form-label" id="sdu-db-step-label" hidden>Шаг операции
+      <select class="form-select" id="sdu-db-step"></select>
+    </label>
+  </div>
+  <div class="viz-row" id="sdu-db-navigation" hidden>
+    <button class="btn" id="sdu-db-prev" type="button">Назад</button>
+    <span class="text-small tabular-nums" id="sdu-db-position"></span>
+    <button class="btn" id="sdu-db-next" type="button">Далее</button>
+  </div>
+  <div id="sdu-db-state" aria-live="polite"></div>
+  <svg id="sdu-db-map" role="img" aria-label="Связи выбранной таблицы PostgreSQL"></svg>
+  <div id="sdu-db-fields" class="text-small"></div>
+  <div id="sdu-db-locks" class="text-small"></div>
+  <div class="viz-row text-small" id="sdu-db-legend">
+    <span><i class="sdu-swatch" data-color="read"></i>Чтение</span>
+    <span><i class="sdu-swatch" data-color="write"></i>Изменение</span>
+    <span><i class="sdu-swatch" data-color="lock"></i>Блокировка</span>
+  </div>
+</div>
+<style>
+#sdu-database-explorer { display:grid; gap:calc(var(--font-size-base) * .75); color:var(--foreground); }
+#sdu-database-explorer [hidden] { display:none !important; }
+#sdu-database-explorer #sdu-db-map { display:block; width:100%; overflow:visible; }
+#sdu-database-explorer #sdu-db-fields, #sdu-database-explorer #sdu-db-locks { overflow-wrap:anywhere; }
+#sdu-database-explorer .sdu-edge { stroke:var(--border); stroke-width:1.5; fill:none; }
+#sdu-database-explorer .sdu-node { fill:var(--muted); }
+#sdu-database-explorer .sdu-node[data-tone="read"] { fill:color-mix(in srgb,var(--viz-series-1) 13%,var(--background)); }
+#sdu-database-explorer .sdu-node[data-tone="write"] { fill:color-mix(in srgb,var(--viz-series-2) 15%,var(--background)); }
+#sdu-database-explorer .sdu-node[data-tone="lock"] { fill:color-mix(in srgb,var(--viz-series-3) 15%,var(--background)); }
+#sdu-database-explorer .sdu-label { fill:var(--foreground); font-weight:500; }
+#sdu-database-explorer .sdu-secondary { fill:var(--muted-foreground); }
+#sdu-database-explorer .sdu-swatch { display:inline-block; width:10px; height:10px; margin-right:5px; }
+#sdu-database-explorer [data-color="read"] { background:var(--viz-series-1); }
+#sdu-database-explorer [data-color="write"] { background:var(--viz-series-2); }
+#sdu-database-explorer [data-color="lock"] { background:var(--viz-series-3); }
+</style>
+<script id="sdu-db-model" type="application/json">
+{
+  "tables": [
+    {"id":"students.students","label":"Студенты","pk":"student_id","fields":"student_number · display_name"},
+    {"id":"identity.test_accounts","label":"Аккаунты и права","pk":"principal_id","fields":"student_id · login_name · role · enabled · auth_version · password_hash"},
+    {"id":"catalog.academic_terms","label":"Семестры","pk":"term_id","fields":"code · starts_on · ends_on · timezone_name"},
+    {"id":"rules.term_policy_gates","label":"Состояние правил семестра","pk":"term_id","fields":"configuration_state · revision"},
+    {"id":"rules.registration_policies","label":"Правила для учебной когорты","pk":"policy_id","fields":"term_id · cohort_code · policy_version · credit_limit"},
+    {"id":"rules.registration_windows","label":"Окна регистрации и отмены","pk":"window_id","fields":"policy_id · operation_type · opens_at · closes_at · is_closed"},
+    {"id":"catalog.courses","label":"Каталог предметов","pk":"course_id","fields":"code · title"},
+    {"id":"catalog.course_offerings","label":"Предмет в конкретном семестре","pk":"offering_id","fields":"course_id · term_id · credits · publication_status"},
+    {"id":"sections.course_sections","label":"Группы и количество мест","pk":"section_id","fields":"offering_id · term_id · section_code · capacity · enrolled_count"},
+    {"id":"sections.instructors","label":"Преподаватели","pk":"instructor_id","fields":"display_name"},
+    {"id":"sections.section_instructors","label":"Назначения преподавателей","pk":"section_id + instructor_id","fields":"Связь секций и преподавателей M:N"},
+    {"id":"sections.section_meetings","label":"Даты и время занятий","pk":"meeting_id","fields":"section_id · starts_at · ends_at · is_required · venue"},
+    {"id":"catalog.offering_prerequisites","label":"Требуемые ранее предметы","pk":"offering_id + required_course_id","fields":"minimum_grade · grade_scheme"},
+    {"id":"students.eligibility_snapshots","label":"Версии академического статуса","pk":"snapshot_id","fields":"student_id · source_version · evidence_state · academic_status"},
+    {"id":"students.completed_courses","label":"Пройденные предметы и оценки","pk":"snapshot_id + course_id","fields":"passed · grade_value · grade_scheme · completed_on"},
+    {"id":"rules.offering_policy_eligibility","label":"Допуск к предмету по политике","pk":"offering_id + policy_id","fields":"term_id"},
+    {"id":"enrollment.student_terms","label":"Студент в семестре","pk":"student_id + term_id","fields":"policy_id · cohort_code · eligibility_snapshot_id · credit_limit_override"},
+    {"id":"enrollment.enrollments","label":"История записей студентов","pk":"enrollment_id","fields":"student_id · term_id · policy_id · offering_id · section_id · status · enroll_window_id · withdraw_window_id · enrolled_at · withdrawn_at"},
+    {"id":"operations.idempotency_records","label":"Сохранённые результаты операций","pk":"operation_id","fields":"principal_id · operation_type · idempotency_key · request_fingerprint · state · response_body · expires_at"},
+    {"id":"audit.audit_events","label":"Неизменяемый журнал действий","pk":"audit_id","fields":"operation_id · actor_principal_id · enrollment_id · event_type · correlation_id"},
+    {"id":"identity.spring_session","label":"HTTP-сессии в JDBC-режиме","pk":"primary_id","fields":"session_id · expiry_time · principal_name"},
+    {"id":"identity.spring_session_attributes","label":"Атрибуты JDBC-сессий","pk":"session_primary_id + attribute_name","fields":"attribute_bytes"}
+  ],
+  "edges": [
+    ["students.students","identity.test_accounts","student_id"],
+    ["catalog.academic_terms","rules.term_policy_gates","term_id"],
+    ["catalog.academic_terms","rules.registration_policies","term_id"],
+    ["rules.registration_policies","rules.registration_windows","policy_id"],
+    ["catalog.academic_terms","catalog.course_offerings","term_id"],
+    ["catalog.courses","catalog.course_offerings","course_id"],
+    ["catalog.course_offerings","sections.course_sections","offering_id + term_id"],
+    ["sections.course_sections","sections.section_instructors","section_id"],
+    ["sections.instructors","sections.section_instructors","instructor_id"],
+    ["sections.course_sections","sections.section_meetings","section_id"],
+    ["catalog.course_offerings","catalog.offering_prerequisites","offering_id"],
+    ["catalog.courses","catalog.offering_prerequisites","required_course_id"],
+    ["students.students","students.eligibility_snapshots","student_id"],
+    ["students.eligibility_snapshots","students.completed_courses","snapshot_id"],
+    ["catalog.courses","students.completed_courses","course_id"],
+    ["catalog.course_offerings","rules.offering_policy_eligibility","offering_id + term_id"],
+    ["rules.registration_policies","rules.offering_policy_eligibility","policy_id + term_id"],
+    ["students.students","enrollment.student_terms","student_id"],
+    ["rules.registration_policies","enrollment.student_terms","policy_id + term_id + cohort_code"],
+    ["students.eligibility_snapshots","enrollment.student_terms","eligibility_snapshot_id + student_id"],
+    ["enrollment.student_terms","enrollment.enrollments","student_id + term_id + policy_id"],
+    ["sections.course_sections","enrollment.enrollments","section_id + offering_id + term_id"],
+    ["rules.registration_windows","enrollment.enrollments","enroll_window_id + policy_id"],
+    ["rules.registration_windows","enrollment.enrollments","withdraw_window_id + policy_id"],
+    ["identity.test_accounts","operations.idempotency_records","principal_id"],
+    ["identity.test_accounts","audit.audit_events","actor_principal_id"],
+    ["enrollment.enrollments","audit.audit_events","enrollment_id"],
+    ["identity.spring_session","identity.spring_session_attributes","session_primary_id" ]
+  ]
+}
+</script>
+<script>
+(() => {
+  const root = document.getElementById('sdu-database-explorer');
+  const model = JSON.parse(document.getElementById('sdu-db-model').textContent);
+  const tables = Object.fromEntries(model.tables.map(t => [t.id, t]));
+  const find = id => root.querySelector('#' + id);
+  const modeInput = find('sdu-db-mode'), tableInput = find('sdu-db-table'), stepInput = find('sdu-db-step');
+  const map = find('sdu-db-map'), stateLabel = find('sdu-db-state');
+  const fields = find('sdu-db-fields'), locksLabel = find('sdu-db-locks');
+  const account = 'identity.test_accounts', outcome = 'operations.idempotency_records', gate = 'rules.term_policy_gates';
+  const student = 'enrollment.student_terms', section = 'sections.course_sections', enrollment = 'enrollment.enrollments', audit = 'audit.audit_events';
+  const finalTables = [section, enrollment, audit, outcome];
+  const step = (label, ids, action, tone, locks, detail) => ({label, ids, action, tone, locks, detail});
+  const shared = ['Результат операции: уникальный ключ'];
+  const gateLocks = shared.concat('Семестр: FOR SHARE');
+  const studentLocks = gateLocks.concat('Студент + семестр: FOR UPDATE');
+  const allLocks = studentLocks.concat('Целевая секция: FOR UPDATE');
+  const auth = step('Аккаунт, права и CSRF', [account], 'SELECT', 'read', [], 'До транзакции: Redis-сессия + актуальный аккаунт в PostgreSQL');
+  const claim = step('BEGIN и Idempotency-Key', [outcome], 'INSERT … ON CONFLICT', 'write', shared, 'Новый ключ: CLAIMED; совпавший сохранённый результат: replay');
+  const gateStep = step('Защита правил семестра', [gate], 'SELECT … FOR SHARE', 'lock', gateLocks, 'Совместимая блокировка: другие регистрации могут идти параллельно');
+  const studentStep = step('Блокировка студента в семестре', [student], 'SELECT … FOR UPDATE', 'lock', studentLocks, 'Один student_id + term_id; другие студенты не заблокированы');
+  const auditStep = step('История действия', [audit], 'INSERT', 'write', allLocks, 'Новая запись аудита в той же транзакции');
+  const complete = step('Сохранение ответа', [outcome], 'UPDATE … RETURNING', 'write', allLocks, 'CLAIMED → COMPLETED; HTTP-статус и тело для повтора');
+  const commit = step('COMMIT и HTTP-ответ', finalTables, 'COMMIT: все 4 таблицы', 'write', [], 'Атомарная фиксация; соединение и блокировки освобождаются');
+  const flows = {
+    enroll: [auth, claim,
+      step('Поиск целевой секции', [section], 'SELECT', 'read', shared, 'section_id → offering_id + term_id; блокировка секции ещё не взята'),
+      gateStep, studentStep,
+      step('Академические проверки', ['rules.registration_policies','catalog.course_offerings','catalog.offering_prerequisites','students.eligibility_snapshots','students.completed_courses',enrollment,'sections.section_meetings','rules.offering_policy_eligibility'], 'SELECT', 'read', studentLocks, 'Кредиты · пререквизиты · статус · дубли · расписание · допуск'),
+      step('Чтение окна ENROLL', ['rules.registration_windows'], 'SELECT', 'read', studentLocks, 'Разрешённый интервал регистрации'),
+      step('Блокировка секции и решение', [section], 'SELECT … FOR UPDATE', 'lock', allLocks, 'После ожидания: clock_timestamp(), проверка окна и правил'),
+      step('Занятие места', [section], 'UPDATE enrolled_count + 1', 'write', allLocks, 'Условие: enrolled_count < capacity'),
+      step('Создание зачисления', [enrollment], 'INSERT · ACTIVE', 'write', allLocks, 'Новый enrollment_id; связь студента, семестра и секции'),
+      auditStep, complete, commit],
+    withdraw: [auth, claim,
+      step('Поиск своей регистрации', [enrollment], 'SELECT', 'read', shared, 'WHERE enrollment_id = ? AND student_id = текущий студент'),
+      gateStep, studentStep,
+      step('Повторная проверка регистрации', [enrollment], 'SELECT', 'read', studentLocks, 'Проверка владельца, состояния и связей после блокировки студента'),
+      step('Чтение окна WITHDRAW', ['rules.registration_windows'], 'SELECT', 'read', studentLocks, 'Разрешённый интервал отмены'),
+      step('Блокировка секции и решение', [section], 'SELECT … FOR UPDATE', 'lock', allLocks, 'После ожидания: clock_timestamp(), проверка окна отмены'),
+      step('Отмена зачисления', [enrollment], 'UPDATE · WITHDRAWN', 'write', allLocks, 'ACTIVE → WITHDRAWN; withdrawn_at и withdraw_window_id; строка сохраняется'),
+      step('Освобождение места', [section], 'UPDATE enrolled_count − 1', 'write', allLocks, 'Условие: enrolled_count > 0'),
+      auditStep, complete, commit]
+  };
+  for (const schema of [...new Set(model.tables.map(t => t.id.split('.')[0]))]) {
+    const group = document.createElement('optgroup'); group.label = schema;
+    for (const t of model.tables.filter(t => t.id.startsWith(schema + '.'))) {
+      const option = document.createElement('option'); option.value = t.id; option.textContent = t.id;
+      group.append(option);
+    }
+    tableInput.append(group);
+  }
+  let current = {mode:'schema', table:enrollment, step:0};
+  function applyState(saved) {
+    if (!saved || typeof saved !== 'object') return;
+    if (['schema','enroll','withdraw'].includes(saved.mode)) current.mode = saved.mode;
+    if (tables[saved.table]) current.table = saved.table;
+    if (Number.isInteger(saved.step)) current.step = Math.min(12,Math.max(0,saved.step));
+  }
+  applyState(window.openai && window.openai.widgetState && window.openai.widgetState.modelContent);
+  function persist() {
+    if (window.openai && typeof window.openai.setWidgetState === 'function') {
+      window.openai.setWidgetState({modelContent:{...current},privateContent:null}).catch(() => {});
+    }
+  }
+  const NS = 'http://www.w3.org/2000/svg';
+  function svg(tag, attrs, text, parent = map) {
+    const el = document.createElementNS(NS,tag);
+    for (const [key,value] of Object.entries(attrs || {})) el.setAttribute(key,String(value));
+    if (text !== undefined) el.textContent = text;
+    parent.append(el); return el;
+  }
+  function text(x,y,value,kind='') {
+    return svg('text',{x,y,'text-anchor':'middle',class:'text-small ' + (kind || 'sdu-label')},value);
+  }
+  function drawNode(id,x,y,w,tone,action) {
+    const t = tables[id], box = svg('g',{'data-tooltip':t.id + ': ' + t.label,'data-table':id});
+    svg('rect',{x,y,width:w,height:80,rx:7,class:'sdu-node','data-tone':tone},undefined,box);
+    svg('text',{x:x+w/2,y:y+19,'text-anchor':'middle',class:'text-small sdu-secondary'},id.split('.')[0],box);
+    svg('text',{x:x+w/2,y:y+39,'text-anchor':'middle',class:'text-small sdu-label'},id.split('.')[1],box);
+    svg('text',{x:x+w/2,y:y+61,'text-anchor':'middle',class:'text-small sdu-secondary'},action || t.label,box);
+    return {x:x+w/2,top:y,bottom:y+80};
+  }
+  function clearMap(description) {
+    map.replaceChildren();
+    svg('title',{},description);
+    svg('desc',{},'Названия соответствуют текущим Flyway-миграциям. В режиме связей стрелка идёт от родителя к таблице с внешним ключом.');
+    const defs = svg('defs');
+    const marker = svg('marker',{id:'sdu-db-arrow',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto-start-reverse'},undefined,defs);
+    svg('path',{d:'M 0 0 L 10 5 L 0 10 z',fill:'var(--muted-foreground)'},undefined,marker);
+  }
+  function edge(a,b,bus) {
+    const d = b.top-a.bottom>100
+      ? 'M '+a.x+' '+a.bottom+' V '+(a.bottom+8)+' H 2 V '+(b.top-8)+' H '+b.x+' V '+(b.top-4)
+      : 'M '+a.x+' '+a.bottom+' V '+bus+' H '+b.x+' V '+(b.top-4);
+    svg('path',{d,class:'sdu-edge','marker-end':'url(#sdu-db-arrow)'});
+  }
+  function render() {
+    modeInput.value = current.mode; tableInput.value = current.table;
+    const schema = current.mode === 'schema';
+    find('sdu-db-table-label').hidden = !schema;
+    find('sdu-db-step-label').hidden = schema;
+    find('sdu-db-navigation').hidden = schema;
+    find('sdu-db-legend').hidden = schema;
+    const width = Math.max(280,root.clientWidth);
+    const columns = width >= 680 ? 3 : width >= 460 ? 2 : 1;
+    const gap = 16, boxW = (width - 12 - (columns-1)*gap)/columns;
+    let height = 0;
+    if (schema) {
+      const target = tables[current.table];
+      const incoming = model.edges.filter(e => e[1] === target.id);
+      const outgoing = model.edges.filter(e => e[0] === target.id);
+      const parents = [...new Set(incoming.map(e=>e[0]))], children = [...new Set(outgoing.map(e=>e[1]))];
+      stateLabel.textContent = target.label + ' · стрелки: родитель → таблица с FK';
+      clearMap('Внешние ключи таблицы ' + target.id);
+      const parentY = 28;
+      if (parents.length) text(width/2,15,'Ссылается на','sdu-secondary');
+      const parentBoxes = parents.map((id,i)=>drawNode(id,6+(i%columns)*(boxW+gap),parentY+Math.floor(i/columns)*96,boxW,'',''));
+      const midY = parents.length ? parentY + Math.ceil(parents.length/columns)*96+18 : 12;
+      const centerW = Math.min(width-12,390);
+      const center = drawNode(target.id,(width-centerW)/2,midY,centerW,'read','Выбранная таблица');
+      for (const box of parentBoxes) edge(box,center,midY-10);
+      const childY = midY+132;
+      if (children.length) text(width/2,childY-16,'На неё ссылаются','sdu-secondary');
+      const childBoxes = children.map((id,i)=>drawNode(id,6+(i%columns)*(boxW+gap),childY+Math.floor(i/columns)*96,boxW,'',''));
+      for (const box of childBoxes) edge(center,box,midY+99);
+      height = children.length ? childY+Math.ceil(children.length/columns)*96 : midY+96;
+      fields.textContent = 'PK: ' + target.pk + ' | Основные поля: ' + target.fields;
+      let special = '';
+      if (target.id === audit) special = ' | operation_id — логическая связь с результатом операции, без FK';
+      if (target.id === outcome) special = ' | target_id — цель операции без FK; запись может истечь';
+      if (target.id.startsWith('identity.spring_session')) special = ' | В облачном Redis-режиме эти таблицы не хранят HTTP-сессии';
+      if (target.id === student) special = ' | Строка подготавливается заранее и блокируется по student_id + term_id';
+      locksLabel.textContent = (incoming.length ? 'FK выбранной таблицы: ' + incoming.map(e=>e[2]+' → '+e[0]).join('; ') : 'Исходящих FK нет') + special;
+    } else {
+      const steps = flows[current.mode], item = steps[current.step];
+      stepInput.replaceChildren();
+      steps.forEach((s,i) => { const option=document.createElement('option');option.value=String(i);option.textContent=String(i+1)+'. '+s.label;stepInput.append(option); });
+      stepInput.value = String(current.step);
+      find('sdu-db-position').textContent = String(current.step+1)+' / '+steps.length;
+      find('sdu-db-prev').disabled = current.step === 0;
+      find('sdu-db-next').disabled = current.step === steps.length-1;
+      stateLabel.textContent = item.detail;
+      clearMap(item.label + ': ' + item.ids.join(', '));
+      for (const [i,id] of item.ids.entries()) {
+        drawNode(id,6+(i%columns)*(boxW+gap),8+Math.floor(i/columns)*96,boxW,item.tone,item.action.length>27 ? item.action.replace(' … ON CONFLICT','') : item.action);
+      }
+      height = 8+Math.ceil(item.ids.length/columns)*96;
+      fields.textContent = 'SQL / действие: ' + item.action;
+      locksLabel.textContent = item.locks.length ? 'Удерживаются до завершения транзакции: ' + item.locks.join(' · ') : 'Удерживаемых блокировок этой бизнес-транзакции нет';
+    }
+    map.setAttribute('width',String(width));map.setAttribute('height',String(height));
+    map.setAttribute('viewBox','0 0 '+width+' '+height);
+  }
+  modeInput.addEventListener('change',()=>{current.mode=modeInput.value;current.step=0;render();persist();});
+  tableInput.addEventListener('change',()=>{current.table=tableInput.value;render();persist();});
+  stepInput.addEventListener('change',()=>{current.step=Number(stepInput.value);render();persist();});
+  find('sdu-db-prev').addEventListener('click',()=>{if(current.step>0)current.step--;render();persist();});
+  find('sdu-db-next').addEventListener('click',()=>{if(current.step<12)current.step++;render();persist();});
+  window.addEventListener('openai:set_globals',event=>{
+    const saved=event.detail && event.detail.globals && event.detail.globals.widgetState;
+    if(saved){applyState(saved.modelContent);render();}
+  });
+  new ResizeObserver(()=>render()).observe(root);
+  render();
+})();
+</script>

@@ -98,3 +98,4 @@ portal:
     max-runtime-seconds: ${PORTAL_WRITE_BEHIND_MAX_RUNTIME_SECONDS:900}
     max-decisions: ${PORTAL_WRITE_BEHIND_MAX_DECISIONS:100000}
     projector-mode: ${PORTAL_WRITE_BEHIND_PROJECTOR_MODE:jdbc}
+    projector-batch-size: ${PORTAL_WRITE_BEHIND_PROJECTOR_BATCH_SIZE:1}

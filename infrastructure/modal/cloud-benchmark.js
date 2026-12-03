@@ -77,6 +77,7 @@ export const options = {
   systemTags: ['status', 'method', 'name', 'scenario', 'expected_response', 'error_code'],
   summaryTrendStats: ['p(50)', 'p(95)', 'p(99)', 'count'],
   thresholds: {
+    ...(spec.report_dropped_iterations ? { dropped_iterations: ['count>=0'] } : {}),
     cloud_safety_rate: [{ threshold: 'rate<0.05', abortOnFail: true, delayAbortEval: '5s' }],
     ...(ladder ? Object.fromEntries(ladderWindows.flatMap(([level]) => [
       [`cloud_ladder_requests{level:${level}}`, ['count>=0']], [`cloud_ladder_errors{level:${level}}`, ['count>=0']],

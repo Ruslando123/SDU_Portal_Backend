@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>SDU Portal · Повтор регистрации</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8faf7;color:#172d28;font:17px/1.4 system-ui,"Segoe UI",Arial,sans-serif}main{max-width:1080px;margin:auto;padding:clamp(18px,4vw,45px)}h1,h2,p{margin:0}h1{font-size:clamp(32px,5.4vw,60px);line-height:1.04;letter-spacing:-.05em}h2{font-size:clamp(18px,2.25vw,25px);line-height:1.13;letter-spacing:-.035em}.meta,.muted,footer{color:#486259}.meta{font-size:15px;font-weight:650;margin-bottom:12px}.intro{margin-top:10px;font-size:clamp(15px,2vw,20px)}.board{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,4.6vw,56px);margin:26px 0 20px}.room{background:#e3efe7;padding:clamp(16px,2.5vw,26px);border-radius:16px}.roomhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.seatcount{color:#195942;font-size:24px;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}.seats{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;margin-top:16px}.seat{height:clamp(8px,1.65vh,15px);border-radius:3px;background:#fcfefb;box-shadow:inset 0 0 0 1px #a7bfb0}.seat.occupied{background:#186448;box-shadow:none}.legend{color:#37594a;margin-top:11px;font-size:14px}.stats{display:flex;flex-direction:column;justify-content:center}.stats p{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #cbd8d0}.stats p:last-child{border:0}.stats strong{font-variant-numeric:tabular-nums;font-size:clamp(23px,3vw,31px);line-height:1}.stats small{color:#425d52;font-size:14px}.timeline{display:flex;gap:14px;align-items:center}.timer{min-width:76px;font-size:20px;color:#1c4234;font-variant-numeric:tabular-nums;font-weight:650}.timeline input{flex:1;min-width:50px;accent-color:#196449;height:32px;cursor:pointer}.controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:7px}.controls label{display:flex;align-items:center;gap:8px}.controls button,select{font:inherit;border:1px solid #a6b7ac;border-radius:8px;background:white;color:#203e31;padding:7px 12px;min-height:42px;cursor:pointer}.controls button.primary{background:#155d44;color:white;border-color:#155d44;min-width:122px}.outcome{margin-top:22px;padding-top:14px;border-top:1px solid #bdcfc4}.outcome summary{font-weight:700;cursor:pointer}.outcome p{margin:8px 0}.outcome strong{color:#155d44}footer{font-size:13px;margin-top:17px;overflow-wrap:anywhere}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:620px){.board{grid-template-columns:1fr;gap:10px;margin:16px 0}.stats p{padding:6px 0}.seats{gap:4px}.seat{height:9px}.intro{max-width:33em}.controls{gap:8px}.room{padding:14px}}
+</style>
+<style>
+[hidden]{display:none!important}
+#viewnav{background:#162822;color:#fff;font-family:system-ui,"Segoe UI",Arial,sans-serif}
+#viewnav .navin{max-width:1240px;margin:auto;min-height:50px;padding:6px clamp(14px,4vw,46px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#viewnav b{font-size:16px;font-weight:650;letter-spacing:.015em;margin-right:auto}
+#viewnav button{border:1px solid transparent;background:none;color:#cddbd5;font:inherit;font-size:14px;font-weight:600;padding:6px 13px;border-radius:5px;cursor:pointer}
+#viewnav button[aria-pressed=true]{background:#e0efe6;color:#1c382e}
+#viewnav button:focus-visible{outline:2px solid #93d5ba;outline-offset:1px}
+@media(max-width:550px){#viewnav .navin{gap:4px}#viewnav b{width:100%;margin:0 0 2px}#viewnav button{font-size:13px}}
+</style>
+<nav id="viewnav" aria-label="Вид повтора"><div class="navin"><b>SDU Portal</b><button type="button" id="view-load" aria-pressed="true">Нагрузка за 5 минут</button><button type="button" id="view-hot" aria-pressed="false">Пик за 5 секунд</button></div></nav>
+<script type="application/json" id="load-record">{"runId":"modal-20261126T184727Z-880497","durationMs":300000,"binMs":5000,"bins":[{"startMs":0,"endMs":5000,"httpStarts":7998,"httpStartsPerSec":1599.6,"cumulativeHttpStarts":7998,"enrollments":0,"enrollmentsPerSec":0.0,"cumulativeEnrollments":0,"fullDenials":0,"registrationResponseP95Ms":null},{"startMs":5000,"endMs":10000,"httpStarts":8001,"httpStartsPerSec":1600.2,"cumulativeHttpStarts":15999,"enrollments":0,"enrollmentsPerSec":0.0,"cumulativeEnrollments":0,"fullDenials":0,"registrationResponseP95Ms":null},{"startMs":10000,"endMs":15000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":23999,"enrollments":571,"enrollmentsPerSec":114.2,"cumulativeEnrollments":571,"fullDenials":0,"registrationResponseP95Ms":11},{"startMs":15000,"endMs":20000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":31999,"enrollments":572,"enrollmentsPerSec":114.4,"cumulativeEnrollments":1143,"fullDenials":0,"registrationResponseP95Ms":12},{"startMs":20000,"endMs":25000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":39999,"enrollments":572,"enrollmentsPerSec":114.4,"cumulativeEnrollments":1715,"fullDenials":0,"registrationResponseP95Ms":11},{"startMs":25000,"endMs":30000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":47999,"enrollments":572,"enrollmentsPerSec":114.4,"cumulativeEnrollments":2287,"fullDenials":0,"registrationResponseP95Ms":11},{"startMs":30000,"endMs":35000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":55999,"enrollments":572,"enrollmentsPerSec":114.4,"cumulativeEnrollments":2859,"fullDenials":0,"registrationResponseP95Ms":11},{"startMs":35000,"endMs":40000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":63999,"enrollments":572,"enrollmentsPerSec":114.4,"cumulativeEnrollments":3431,"fullDenials":0,"registrationResponseP95Ms":11},{"startMs":40000,"endMs":45000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":71999,"enrollments":572,"enrollmentsPerSec":114.4,"cumulativeEnrollments":4003,"fullDenials":0,"registrationResponseP95Ms":11},{"startMs":45000,"endMs":50000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":79999,"enrollments":571,"enrollmentsPerSec":114.2,"cumulativeEnrollments":4574,"fullDenials":0,"registrationResponseP95Ms":11},{"startMs":50000,"endMs":55000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":87999,"enrollments":571,"enrollmentsPerSec":114.2,"cumulativeEnrollments":5145,"fullDenials":0,"registrationResponseP95Ms":12},{"startMs":55000,"endMs":60000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":95999,"enrollments":571,"enrollmentsPerSec":114.2,"cumulativeEnrollments":5716,"fullDenials":0,"registrationResponseP95Ms":11},{"startMs":60000,"endMs":65000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":103999,"enrollments":571,"enrollmentsPerSec":114.2,"cumulativeEnrollments":6287,"fullDenials":0,"registrationResponseP95Ms":12},{"startMs":65000,"endMs":70000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":111999,"enrollments":571,"enrollmentsPerSec":114.2,"cumulativeEnrollments":6858,"fullDenials":0,"registrationResponseP95Ms":11},{"startMs":70000,"endMs":75000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":119999,"enrollments":571,"enrollmentsPerSec":114.2,"cumulativeEnrollments":7429,"fullDenials":0,"registrationResponseP95Ms":11},{"startMs":75000,"endMs":80000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":127999,"enrollments":571,"enrollmentsPerSec":114.2,"cumulativeEnrollments":8000,"fullDenials":0,"registrationResponseP95Ms":11},{"startMs":80000,"endMs":85000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":135999,"enrollments":0,"enrollmentsPerSec":0.0,"cumulativeEnrollments":8000,"fullDenials":0,"registrationResponseP95Ms":null},{"startMs":85000,"endMs":90000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":143999,"enrollments":0,"enrollmentsPerSec":0.0,"cumulativeEnrollments":8000,"fullDenials":0,"registrationResponseP95Ms":null},{"startMs":90000,"endMs":95000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":151999,"enrollments":0,"enrollmentsPerSec":0.0,"cumulativeEnrollments":8000,"fullDenials":0,"registrationResponseP95Ms":null},{"startMs":95000,"endMs":100000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":159999,"enrollments":0,"enrollmentsPerSec":0.0,"cumulativeEnrollments":8000,"fullDenials":0,"registrationResponseP95Ms":null},{"startMs":100000,"endMs":105000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":167999,"enrollments":0,"enrollmentsPerSec":0.0,"cumulativeEnrollments":8000,"fullDenials":0,"registrationResponseP95Ms":null},{"startMs":105000,"endMs":110000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":175999,"enrollments":571,"enrollmentsPerSec":114.2,"cumulativeEnrollments":8571,"fullDenials":0,"registrationResponseP95Ms":11},{"startMs":110000,"endMs":115000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":183999,"enrollments":572,"enrollmentsPerSec":114.4,"cumulativeEnrollments":9143,"fullDenials":0,"registrationResponseP95Ms":11},{"startMs":115000,"endMs":120000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":191999,"enrollments":572,"enrollmentsPerSec":114.4,"cumulativeEnrollments":9715,"fullDenials":0,"registrationResponseP95Ms":11},{"startMs":120000,"endMs":125000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":199999,"enrollments":636,"enrollmentsPerSec":127.2,"cumulativeEnrollments":10351,"fullDenials":400,"registrationResponseP95Ms":12},{"startMs":125000,"endMs":130000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":207999,"enrollments":572,"enrollmentsPerSec":114.4,"cumulativeEnrollments":10923,"fullDenials":0,"registrationResponseP95Ms":11},{"startMs":130000,"endMs":135000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":215999,"enrollments":572,"enrollmentsPerSec":114.4,"cumulativeEnrollments":11495,"fullDenials":0,"registrationResponseP95Ms":11},{"startMs":135000,"endMs":140000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":223999,"enrollments":572,"enrollmentsPerSec":114.4,"cumulativeEnrollments":12067,"fullDenials":0,"registrationResponseP95Ms":12},{"startMs":140000,"endMs":145000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":231999,"enrollments":571,"enrollmentsPerSec":114.2,"cumulativeEnrollments":12638,"fullDenials":0,"registrationResponseP95Ms":11},{"startMs":145000,"endMs":150000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":239999,"enrollments":571,"enrollmentsPerSec":114.2,"cumulativeEnrollments":13209,"fullDenials":0,"registrationResponseP95Ms":11},{"startMs":150000,"endMs":155000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":247999,"enrollments":571,"enrollmentsPerSec":114.2,"cumulativeEnrollments":13780,"fullDenials":0,"registrationResponseP95Ms":11},{"startMs":155000,"endMs":160000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":255999,"enrollments":571,"enrollmentsPerSec":114.2,"cumulativeEnrollments":14351,"fullDenials":0,"registrationResponseP95Ms":11},{"startMs":160000,"endMs":165000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":263999,"enrollments":571,"enrollmentsPerSec":114.2,"cumulativeEnrollments":14922,"fullDenials":0,"registrationResponseP95Ms":12},{"startMs":165000,"endMs":170000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":271999,"enrollments":571,"enrollmentsPerSec":114.2,"cumulativeEnrollments":15493,"fullDenials":0,"registrationResponseP95Ms":12},{"startMs":170000,"endMs":175000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":279999,"enrollments":571,"enrollmentsPerSec":114.2,"cumulativeEnrollments":16064,"fullDenials":0,"registrationResponseP95Ms":11},{"startMs":175000,"endMs":180000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":287999,"enrollments":36,"enrollmentsPerSec":7.2,"cumulativeEnrollments":16100,"fullDenials":0,"registrationResponseP95Ms":13},{"startMs":180000,"endMs":185000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":295999,"enrollments":0,"enrollmentsPerSec":0.0,"cumulativeEnrollments":16100,"fullDenials":0,"registrationResponseP95Ms":null},{"startMs":185000,"endMs":190000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":303999,"enrollments":0,"enrollmentsPerSec":0.0,"cumulativeEnrollments":16100,"fullDenials":0,"registrationResponseP95Ms":null},{"startMs":190000,"endMs":195000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":311999,"enrollments":0,"enrollmentsPerSec":0.0,"cumulativeEnrollments":16100,"fullDenials":0,"registrationResponseP95Ms":null},{"startMs":195000,"endMs":200000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":319999,"enrollments":0,"enrollmentsPerSec":0.0,"cumulativeEnrollments":16100,"fullDenials":0,"registrationResponseP95Ms":null},{"startMs":200000,"endMs":205000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":327999,"enrollments":0,"enrollmentsPerSec":0.0,"cumulativeEnrollments":16100,"fullDenials":0,"registrationResponseP95Ms":null},{"startMs":205000,"endMs":210000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":335999,"enrollments":571,"enrollmentsPerSec":114.2,"cumulativeEnrollments":16671,"fullDenials":0,"registrationResponseP95Ms":12},{"startMs":210000,"endMs":215000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":343999,"enrollments":572,"enrollmentsPerSec":114.4,"cumulativeEnrollments":17243,"fullDenials":0,"registrationResponseP95Ms":11},{"startMs":215000,"endMs":220000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":351999,"enrollments":572,"enrollmentsPerSec":114.4,"cumulativeEnrollments":17815,"fullDenials":0,"registrationResponseP95Ms":11},{"startMs":220000,"endMs":225000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":359999,"enrollments":572,"enrollmentsPerSec":114.4,"cumulativeEnrollments":18387,"fullDenials":0,"registrationResponseP95Ms":11},{"startMs":225000,"endMs":230000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":367999,"enrollments":572,"enrollmentsPerSec":114.4,"cumulativeEnrollments":18959,"fullDenials":0,"registrationResponseP95Ms":12},{"startMs":230000,"endMs":235000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":375999,"enrollments":572,"enrollmentsPerSec":114.4,"cumulativeEnrollments":19531,"fullDenials":0,"registrationResponseP95Ms":12},{"startMs":235000,"endMs":240000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":383999,"enrollments":572,"enrollmentsPerSec":114.4,"cumulativeEnrollments":20103,"fullDenials":0,"registrationResponseP95Ms":11},{"startMs":240000,"endMs":245000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":391999,"enrollments":571,"enrollmentsPerSec":114.2,"cumulativeEnrollments":20674,"fullDenials":0,"registrationResponseP95Ms":11},{"startMs":245000,"endMs":250000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":399999,"enrollments":571,"enrollmentsPerSec":114.2,"cumulativeEnrollments":21245,"fullDenials":0,"registrationResponseP95Ms":12},{"startMs":250000,"endMs":255000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":407999,"enrollments":571,"enrollmentsPerSec":114.2,"cumulativeEnrollments":21816,"fullDenials":0,"registrationResponseP95Ms":12},{"startMs":255000,"endMs":260000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":415999,"enrollments":571,"enrollmentsPerSec":114.2,"cumulativeEnrollments":22387,"fullDenials":0,"registrationResponseP95Ms":27},{"startMs":260000,"endMs":265000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":423999,"enrollments":571,"enrollmentsPerSec":114.2,"cumulativeEnrollments":22958,"fullDenials":0,"registrationResponseP95Ms":21},{"startMs":265000,"endMs":270000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":431999,"enrollments":571,"enrollmentsPerSec":114.2,"cumulativeEnrollments":23529,"fullDenials":0,"registrationResponseP95Ms":12},{"startMs":270000,"endMs":275000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":439999,"enrollments":571,"enrollmentsPerSec":114.2,"cumulativeEnrollments":24100,"fullDenials":0,"registrationResponseP95Ms":12},{"startMs":275000,"endMs":280000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":447999,"enrollments":0,"enrollmentsPerSec":0.0,"cumulativeEnrollments":24100,"fullDenials":0,"registrationResponseP95Ms":null},{"startMs":280000,"endMs":285000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":455999,"enrollments":0,"enrollmentsPerSec":0.0,"cumulativeEnrollments":24100,"fullDenials":0,"registrationResponseP95Ms":null},{"startMs":285000,"endMs":290000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":463999,"enrollments":0,"enrollmentsPerSec":0.0,"cumulativeEnrollments":24100,"fullDenials":0,"registrationResponseP95Ms":null},{"startMs":290000,"endMs":295000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":471999,"enrollments":0,"enrollmentsPerSec":0.0,"cumulativeEnrollments":24100,"fullDenials":0,"registrationResponseP95Ms":null},{"startMs":295000,"endMs":300000,"httpStarts":8000,"httpStartsPerSec":1600.0,"cumulativeHttpStarts":479999,"enrollments":0,"enrollmentsPerSec":0.0,"cumulativeEnrollments":24100,"fullDenials":0,"registrationResponseP95Ms":null}],"samples":[{"atMs":1312,"pending":0,"jvmCpuCores":null,"intervalStartMs":null},{"atMs":6405,"pending":0,"jvmCpuCores":1.98508,"intervalStartMs":1312},{"atMs":11500,"pending":2,"jvmCpuCores":1.99019,"intervalStartMs":6405},{"atMs":16592,"pending":1,"jvmCpuCores":1.87942,"intervalStartMs":11500},{"atMs":21683,"pending":2,"jvmCpuCores":1.67354,"intervalStartMs":16592},{"atMs":26777,"pending":1,"jvmCpuCores":1.66078,"intervalStartMs":21683},{"atMs":31868,"pending":0,"jvmCpuCores":1.59104,"intervalStartMs":26777},{"atMs":36964,"pending":2,"jvmCpuCores":1.57771,"intervalStartMs":31868},{"atMs":42055,"pending":0,"jvmCpuCores":1.59497,"intervalStartMs":36964},{"atMs":47146,"pending":3,"jvmCpuCores":1.66176,"intervalStartMs":42055},{"atMs":52237,"pending":1,"jvmCpuCores":1.55765,"intervalStartMs":47146},{"atMs":57330,"pending":1,"jvmCpuCores":1.55115,"intervalStartMs":52237},{"atMs":62424,"pending":1,"jvmCpuCores":1.61955,"intervalStartMs":57330},{"atMs":67516,"pending":1,"jvmCpuCores":1.70071,"intervalStartMs":62424},{"atMs":72607,"pending":1,"jvmCpuCores":1.60283,"intervalStartMs":67516},{"atMs":77698,"pending":0,"jvmCpuCores":1.64211,"intervalStartMs":72607},{"atMs":82789,"pending":0,"jvmCpuCores":1.53212,"intervalStartMs":77698},{"atMs":87886,"pending":0,"jvmCpuCores":1.55189,"intervalStartMs":82789},{"atMs":92978,"pending":0,"jvmCpuCores":1.44148,"intervalStartMs":87886},{"atMs":98069,"pending":0,"jvmCpuCores":1.35926,"intervalStartMs":92978},{"atMs":103158,"pending":0,"jvmCpuCores":1.50128,"intervalStartMs":98069},{"atMs":108249,"pending":0,"jvmCpuCores":1.48497,"intervalStartMs":103158},{"atMs":113337,"pending":0,"jvmCpuCores":1.6136,"intervalStartMs":108249},{"atMs":118427,"pending":0,"jvmCpuCores":1.44597,"intervalStartMs":113337},{"atMs":123516,"pending":0,"jvmCpuCores":1.68599,"intervalStartMs":118427},{"atMs":128608,"pending":1,"jvmCpuCores":1.6359,"intervalStartMs":123516},{"atMs":133699,"pending":1,"jvmCpuCores":1.56747,"intervalStartMs":128608},{"atMs":138794,"pending":2,"jvmCpuCores":1.62709,"intervalStartMs":133699},{"atMs":143886,"pending":0,"jvmCpuCores":1.64375,"intervalStartMs":138794},{"atMs":148976,"pending":0,"jvmCpuCores":1.59921,"intervalStartMs":143886},{"atMs":154070,"pending":2,"jvmCpuCores":1.60385,"intervalStartMs":148976},{"atMs":159161,"pending":0,"jvmCpuCores":1.57926,"intervalStartMs":154070},{"atMs":164258,"pending":0,"jvmCpuCores":1.5774,"intervalStartMs":159161},{"atMs":169351,"pending":0,"jvmCpuCores":1.60416,"intervalStartMs":164258},{"atMs":174443,"pending":1,"jvmCpuCores":1.60644,"intervalStartMs":169351},{"atMs":179546,"pending":0,"jvmCpuCores":1.57162,"intervalStartMs":174443},{"atMs":184640,"pending":0,"jvmCpuCores":1.63918,"intervalStartMs":179546},{"atMs":189735,"pending":0,"jvmCpuCores":1.70167,"intervalStartMs":184640},{"atMs":194834,"pending":0,"jvmCpuCores":1.616,"intervalStartMs":189735},{"atMs":199930,"pending":0,"jvmCpuCores":1.64246,"intervalStartMs":194834},{"atMs":205020,"pending":0,"jvmCpuCores":1.6444,"intervalStartMs":199930},{"atMs":210112,"pending":1,"jvmCpuCores":1.57109,"intervalStartMs":205020},{"atMs":215205,"pending":1,"jvmCpuCores":1.56882,"intervalStartMs":210112},{"atMs":220298,"pending":0,"jvmCpuCores":1.60613,"intervalStartMs":215205},{"atMs":225389,"pending":1,"jvmCpuCores":1.69318,"intervalStartMs":220298},{"atMs":230485,"pending":0,"jvmCpuCores":1.66601,"intervalStartMs":225389},{"atMs":235582,"pending":0,"jvmCpuCores":1.72651,"intervalStartMs":230485},{"atMs":240673,"pending":1,"jvmCpuCores":1.55962,"intervalStartMs":235582},{"atMs":245764,"pending":0,"jvmCpuCores":1.64211,"intervalStartMs":240673},{"atMs":250856,"pending":2,"jvmCpuCores":1.73998,"intervalStartMs":245764},{"atMs":255947,"pending":1,"jvmCpuCores":1.72461,"intervalStartMs":250856},{"atMs":261041,"pending":0,"jvmCpuCores":1.78053,"intervalStartMs":255947},{"atMs":266134,"pending":0,"jvmCpuCores":1.68859,"intervalStartMs":261041},{"atMs":271225,"pending":2,"jvmCpuCores":1.63622,"intervalStartMs":266134},{"atMs":276321,"pending":0,"jvmCpuCores":1.69349,"intervalStartMs":271225},{"atMs":281412,"pending":0,"jvmCpuCores":1.55765,"intervalStartMs":276321},{"atMs":286503,"pending":0,"jvmCpuCores":1.74229,"intervalStartMs":281412},{"atMs":291595,"pending":0,"jvmCpuCores":1.64572,"intervalStartMs":286503},{"atMs":296686,"pending":0,"jvmCpuCores":1.56944,"intervalStartMs":291595}],"totals":{"httpStarts":479999,"successEnrollments":24100,"fullDenials":400,"unexpectedErrors":0,"skippedActions":1,"plannedActions":480000,"sqlPassed":true,"strictSchedulePassed":false,"actors":8000,"httpP95Ms":13.204101199999998,"httpP99Ms":436.0474607800014,"durableOutcomes":24500,"auditRecords":24500,"sampledPeakPending":3,"sharedSandboxCpuLimitCores":16},"outOfWindow":{"registrationResponsesBeforeWindow":0,"registrationResponsesAtOrAfterEnd":0},"definitions":{"timeOrigin":"k6 metrics.window_started_ms, start of the measured 300 seconds. Session preparation is excluded. All offsets are milliseconds.","httpStarts":"Actual k6 request starts in each half-open five-second bin. Reported starts divided by five give average starts/second; no per-second samples are available.","enrollments":"Client receipts of HTTP 201 ENROLLED. Binned by response end time for both distributed and popular sections; divided by five for mean completions/second.","fullDenials":"Client receipts of expected HTTP 409 SECTION_FULL. These count as business denials.","registrationResponseP95Ms":"Nearest-rank p95 client elapsed milliseconds of enrollment POSTs ending in that bin. Includes successful and full-section responses. Empty bins have null.","pending":"Point sample of portal_memory_pending on the backend at the indicated wall-clock offset. The gauge is the projection backlog of the in-memory owner. No interpolation.","jvmCpuCores":"Java process CPU cores averaged over the interval (intervalStartMs, atMs), using differences of /proc process user+system CPU ticks / tick frequency / wall seconds. One core is one fully occupied logical CPU during that interval. This excludes PostgreSQL, RabbitMQ and the generator. The 16-core sandbox allocation is shared. The first observation has no complete in-window interval and is null.","sources":["report.json","measure-ledger.log.gz","samples.tsv","selection-sql-gate.json"]}}</script>
+<style>
+#load-dashboard{--ld-base:#112430;--ld-surface:#162e3d;--ld-border:#34505f;--ld-ink:#f2f6f7;--ld-dim:#bdd0d7;--ld-track:#566e78;--ld-gold:#f3bd77;color-scheme:dark;background:var(--ld-base);color:var(--ld-ink);padding:clamp(15px,2.1vw,29px) clamp(15px,3.2vw,52px);font:15px/1.4 system-ui,"Segoe UI",Arial,sans-serif;box-sizing:border-box}
+#load-dashboard[hidden]{display:none}#load-dashboard *{box-sizing:border-box}
+#load-dashboard .ld-inner{max-width:1380px;margin:auto}
+#load-dashboard h1,#load-dashboard h2,#load-dashboard p,#load-dashboard figure{margin:0}
+#load-dashboard .ld-heading{display:flex;justify-content:space-between;gap:20px;align-items:flex-end;margin-bottom:16px}
+#load-dashboard h1{font-size:clamp(27px,3vw,44px);letter-spacing:-.045em;line-height:1.12}
+#load-dashboard .ld-meta{color:var(--ld-dim);margin-bottom:5px;font-size:14px}
+#load-dashboard .ld-state{display:flex;gap:9px;align-items:center;white-space:nowrap;color:var(--ld-dim)}
+#load-dashboard .ld-state:before{content:"";width:9px;height:9px;border:2px solid var(--ld-dim);border-radius:50%;display:inline-block}
+#load-dashboard[data-playing="true"] .ld-state:before{background:#54dec3;border-color:#54dec3}
+#load-dashboard button,#load-dashboard select{font:inherit;font-weight:600;line-height:1.1;padding:9px 13px;border:1px solid #57727e;color:var(--ld-ink);background:#193848;border-radius:6px;min-height:38px;cursor:pointer}
+#load-dashboard button:hover,#load-dashboard select:hover{border-color:#8fb8c7}
+#load-dashboard button:focus-visible,#load-dashboard select:focus-visible,#load-dashboard input:focus-visible,#load-dashboard summary:focus-visible{outline:3px solid #8beaff;outline-offset:3px}
+#load-dashboard .ld-primary{background:#8ce7d8;border-color:#8ce7d8;color:#0d2931;min-width:124px}
+#load-dashboard .ld-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-block:1px solid var(--ld-border)}
+#load-dashboard .ld-select{display:flex;align-items:center;gap:6px;color:var(--ld-dim);font-size:14px}
+#load-dashboard .ld-select select{padding:7px}
+#load-dashboard .ld-clock{font-size:24px;font-weight:650;line-height:1.15;font-variant-numeric:tabular-nums;min-width:106px;white-space:nowrap}
+#load-dashboard .ld-clock small{font-size:13px;color:var(--ld-dim);font-weight:450}
+#load-dashboard .ld-scrubber{min-width:120px;flex:1;accent-color:#82e6d7;cursor:pointer;height:32px;margin:0}
+#load-dashboard .ld-peak{color:#ffcf8b;border-color:#997b58;background:#323737}
+#load-dashboard .ld-figures{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#load-dashboard .ld-legend{display:flex;gap:15px;align-items:center;flex-wrap:wrap;margin:13px 0;color:var(--ld-dim);font-size:13px}
+#load-dashboard .ld-legend span{display:flex;align-items:center;gap:6px}#load-dashboard .ld-legend span::before{content:"";display:inline-block;width:12px;height:7px;border-radius:2px;background:var(--sw)}
+#load-dashboard .ld-figure{min-width:0;background:var(--ld-surface);border:1px solid var(--ld-border);border-radius:9px;padding:13px 15px 6px}
+#load-dashboard .ld-figure header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+#load-dashboard .ld-figure h2{font-size:clamp(16px,1.45vw,21px);font-weight:620;letter-spacing:-.02em}
+#load-dashboard .ld-caption{font-size:12px;color:var(--ld-dim);margin-top:2px}
+#load-dashboard .ld-stat{font-weight:650;line-height:1.05;font-size:clamp(21px,2.2vw,30px);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mark)}
+#load-dashboard .ld-stat small{font-size:12px;font-weight:550}
+#load-dashboard .ld-plot{width:100%;height:96px;display:block;overflow:visible;margin-top:7px}
+#load-dashboard .ld-book{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:12px 0 11px}
+#load-dashboard .ld-book div{border-left:2px solid var(--ld-border);padding-left:10px}
+#load-dashboard .ld-book b{display:block;font-variant-numeric:tabular-nums;font-size:clamp(17px,1.8vw,23px);line-height:1.25}
+#load-dashboard .ld-book small{font-size:13px;color:var(--ld-dim)}
+#load-dashboard details{border-top:1px solid var(--ld-border);padding:10px 0 3px}
+#load-dashboard summary{cursor:pointer;width:fit-content;font-weight:600}
+#load-dashboard .ld-verdict{color:var(--ld-dim);margin:8px 0 3px;max-width:95ch}
+#load-dashboard .ld-verdict b{color:var(--ld-ink)}
+@media(max-width:800px){#load-dashboard .ld-figures{gap:8px}#load-dashboard .ld-heading{gap:8px}#load-dashboard .ld-controls{gap:8px}#load-dashboard .ld-figure{padding:10px 9px 4px}#load-dashboard .ld-select>span{display:none}#load-dashboard .ld-stat small{display:none}}
+@media(max-width:620px){#load-dashboard .ld-figures{grid-template-columns:1fr}#load-dashboard .ld-heading{display:block}#load-dashboard .ld-state{margin-top:4px}#load-dashboard .ld-book{gap:5px}#load-dashboard .ld-book small{font-size:11px}#load-dashboard .ld-book div{padding-left:6px}#load-dashboard .ld-controls{display:grid;grid-template-columns:auto 1fr auto}#load-dashboard .ld-scrubber{grid-row:2;grid-column:2/4;width:100%;min-width:30px}#load-dashboard .ld-clock{grid-column:1;grid-row:2}#load-dashboard .ld-peak{grid-row:1;grid-column:3}#load-dashboard .ld-controls button,#load-dashboard .ld-controls select{min-width:0;padding:8px;font-size:13px}#load-dashboard .ld-select{grid-row:1;grid-column:2}#load-dashboard .ld-caption{font-size:12px}#load-dashboard .ld-plot{height:87px}}
+</style>
+<section id="load-dashboard" aria-label="Воспроизведение измерений нагрузки">
+<div class="ld-inner">
+<div class="ld-heading"><div><p class="ld-meta">SDU Portal · Запись Modal · 8 000 синтетических студентов</p><h1>Нагрузка на регистрацию</h1></div><span class="ld-state" role="status">Готово к показу</span></div>
+<div class="ld-controls">
+<button type="button" class="ld-primary">Старт</button>
+<label class="ld-select"><span>Скорость</span><select aria-label="Скорость воспроизведения нагрузки"><option value="1">1×</option><option value="5">5×</option><option value="10" selected>10×</option><option value="30">30×</option></select></label>
+<output class="ld-clock"><b>0:00</b> <small>/ 5:00</small></output>
+<input class="ld-scrubber" type="range" aria-label="Время в записи нагрузки" min="0" max="300000" step="100" value="0">
+<button type="button" class="ld-peak">Разобрать пик</button>
+</div>
+<div class="ld-legend"><span style="--sw:#617b85">Вся запись</span><span style="--sw:#80dfd1">Уже воспроизведено</span><span style="--sw:#c39a68">Пик заявок · 2:00–2:05</span></div>
+<div class="ld-figures">
+<figure class="ld-figure" style="--mark:#86d8ff" data-s="http"><header><div><h2>HTTP-запросы</h2><p class="ld-caption">Старты запросов в секунду, среднее за 5 с</p></div><span class="ld-stat"><b>—</b></span></header><svg class="ld-plot" role="img" aria-label="Интенсивность запросов k6 за пять минут"></svg></figure>
+<figure class="ld-figure" style="--mark:#75e1be" data-s="enroll"><header><div><h2>Успешные зачисления</h2><p class="ld-caption">Ответы ENROLLED в секунду, среднее за 5 с</p></div><span class="ld-stat"><b>—</b></span></header><svg class="ld-plot" role="img" aria-label="Успешные зачисления на всех секциях"></svg></figure>
+<figure class="ld-figure" style="--mark:#fac380" data-s="pending"><header><div><h2>Очередь записи в PostgreSQL</h2><p class="ld-caption">Решения, ожидающие записи, на момент замера</p></div><span class="ld-stat"><b>—</b></span></header><svg class="ld-plot" role="img" aria-label="Очередь проекции решений, отдельные замеры"></svg></figure>
+<figure class="ld-figure" style="--mark:#d8afff" data-s="cpu"><header><div><h2>CPU процесса Java</h2><p class="ld-caption">Среднее число занятых ядер между замерами JVM</p></div><span class="ld-stat"><b>—</b></span></header><svg class="ld-plot" role="img" aria-label="Потребление CPU процессом JVM, в ядрах"></svg></figure>
+</div>
+<div class="ld-book" aria-label="Накопленные итоги завершённых пятисекундных интервалов">
+<div><b data-k="starts">0</b><small>Запросов отправлено</small></div>
+<div><b data-k="success">0</b><small>Зачислений подтверждено</small></div>
+<div><b data-k="full">0</b><small>Ответов «Мест нет»</small></div>
+</div>
+<details class="ld-end"><summary>Итог прогона и сверка PostgreSQL</summary><p class="ld-verdict"><b>24 500 решений сверены, все 100 мест в популярной секции распределены.</b> Неожиданных HTTP-ошибок и таймаутов среди отправленных запросов было 0. Генератор пропустил одно чтение в начале теста. Выполнено 479 999 из 480 000 действий, поэтому строгая проверка расписания не пройдена.</p></details>
+</div>
+</section>
+<script>
+(function(){
+ const root=document.getElementById('load-dashboard'), dataNode=document.getElementById('load-record');
+ if(!root||!dataNode)return;
+ const d=JSON.parse(dataNode.textContent), length=d.durationMs, bins=d.bins, samples=d.samples;
+ const $=(q)=>root.querySelector(q), btn=$('.ld-primary'), slider=$('.ld-scrubber'), speed=$('select'), state=$('.ld-state');
+ const timeFormat=t=>Math.floor(t/60000)+':'+String(Math.floor((t%60000)/1000)).padStart(2,'0');
+ const number=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
+ const format=n=>Number.isFinite(n)?number.format(n):'—';
+ const series=[
+  {key:'http',values:bins.map(b=>[b.startMs,b.endMs,b.httpStartsPerSec]),scale:2000,kind:'rate'},
+  {key:'enroll',values:bins.map(b=>[b.startMs,b.endMs,b.enrollmentsPerSec]),scale:150,kind:'rate'},
+  {key:'pending',values:samples.map(s=>[s.atMs,s.atMs,s.pending]),scale:4,kind:'point'},
+  {key:'cpu',values:samples.map(s=>[s.intervalStartMs,s.atMs,s.jvmCpuCores]),scale:2,kind:'interval'}
+ ];
+ let t=0,playing=false,raf=0,lastClock=0,lastPaint=0,charts=[];
+ const activeBin=()=>bins.filter(b=>b.endMs<=t).at(-1);
+ const totalsDenials=bins.reduce((a,b)=>{a.push((a.at(-1)||0)+b.fullDenials);return a},[]);
+ function build(){
+  charts=series.map(s=>{
+   const panel=$('[data-s="'+s.key+'"]'),svg=panel.querySelector('svg'),label=panel.querySelector('.ld-stat b');
+   const width=Math.max(236,svg.getBoundingClientRect().width||500),h=svg.getBoundingClientRect().height||96;
+   const l=s.key==='http'?39:30,r=17,top=9,bot=h-22,pw=width-l-r;
+   const xx=v=>l+v/length*pw,yy=v=>bot-(bot-top)*v/s.scale;
+   const txt=(x,y,anchor,v)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" fill="#c0cfd4" font-size="11" font-family="system-ui, sans-serif">'+v+'</text>';
+   let base='<rect x="'+xx(120000)+'" y="'+top+'" width="'+(xx(125000)-xx(120000))+'" height="'+(bot-top)+'" fill="#a9814b" opacity=".43"/>';
+   for(const y of [0,s.scale/2,s.scale]){base+='<line x1="'+l+'" x2="'+(width-r)+'" y1="'+yy(y)+'" y2="'+yy(y)+'" stroke="#35505e"/>'+txt(l-5,yy(y)+3,'end',format(y));}
+   for(let m=0;m<=5;m++)base+=txt(xx(m*60000),h-4,m===0?'start':m===5?'end':'middle',m+':00');
+   function mark(v){
+    const [a,b,val]=v;
+    if(!Number.isFinite(val)||!Number.isFinite(a)||!Number.isFinite(b))return '';
+    if(s.kind==='point')return '<circle cx="'+xx(b)+'" cy="'+yy(val)+'" r="2.9" fill="currentColor"/>';
+    if(s.kind==='interval')return '<line x1="'+xx(a)+'" y1="'+yy(val)+'" x2="'+xx(b)+'" y2="'+yy(val)+'" stroke="currentColor" stroke-width="2.6"/>';
+    const gap=Math.min(1.3,pw/500);
+    return '<rect x="'+(xx(a)+gap/2)+'" y="'+yy(val)+'" width="'+Math.max(1,xx(b)-xx(a)-gap)+'" height="'+Math.max(1,bot-yy(val))+'" fill="currentColor"/>';
+   }
+   svg.setAttribute('viewBox','0 0 '+width+' '+h);
+   const bars=s.values.map(mark);
+   svg.innerHTML=base+'<g color="#5e7883">'+bars.join('')+'</g><g class="ld-revealed" style="color:var(--mark)"></g><line class="ld-cursor" y1="'+(top-2)+'" y2="'+(bot+2)+'" stroke="#e6f4f4" stroke-width="1.4"/>';
+   return {s,svg,label,xx,bars,active:svg.querySelector('.ld-revealed'),cursor:svg.querySelector('.ld-cursor'),n:-1};
+  });
+  paint();
+ }
+ function paint(){
+  const b=activeBin(),bn=bins.filter(v=>v.endMs<=t).length;
+  $('[data-k="starts"]').textContent=format(b?b.cumulativeHttpStarts:0);
+  $('[data-k="success"]').textContent=format(b?b.cumulativeEnrollments:0);
+  $('[data-k="full"]').textContent=format(bn?totalsDenials[bn-1]:0);
+  for(const c of charts){
+   const n=c.s.values.filter(v=>v[1]<=t).length;
+   if(c.n!==n){
+    c.n=n;c.active.innerHTML=c.bars.slice(0,n).join('');
+    c.label.textContent=n?format(c.s.values[n-1][2]):'—';
+   }
+   c.cursor.setAttribute('x1',c.xx(t));c.cursor.setAttribute('x2',c.xx(t));
+  }
+  $('.ld-clock b').textContent=timeFormat(t);
+  slider.value=Math.round(t);slider.setAttribute('aria-valuetext',timeFormat(t)+' из 5:00');
+  root.dataset.playing=String(playing);btn.textContent=playing?'Пауза':t>=length?'Ещё раз':t>0?'Продолжить':'Старт';
+  const message=playing?'Идёт воспроизведение':t>=length?'Запись завершена':t>0?'Пауза':'Готово к показу';
+  if(state.textContent!==message)state.textContent=message;
+ }
+ function stop(){playing=false;cancelAnimationFrame(raf);}
+ function step(now){
+  t=Math.min(length,t+(now-lastClock)*Number(speed.value));lastClock=now;
+  if(t>=length){stop();$('.ld-end').open=true;paint();return;}
+  if(now-lastPaint>=65){paint();lastPaint=now;}
+  raf=requestAnimationFrame(step);
+ }
+ btn.onclick=()=>{
+  if(playing)stop();
+  else {if(t>=length){t=0;$('.ld-end').open=false;}playing=true;lastClock=performance.now();raf=requestAnimationFrame(step);}
+  paint();
+ };
+ slider.oninput=()=>{stop();t=Number(slider.value);paint();};
+ $('.ld-peak').onclick=()=>{stop();paint();if(typeof window.showHot==='function')window.showHot();};
+ document.addEventListener('replayview',e=>{if(e.detail==='hot'){stop();paint();}else if(e.detail==='load'){requestAnimationFrame(build);}});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();paint();}});
+ let resize=0;
+ window.addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(build,100);});
+ build();
+})();
+</script>
+
+<main id="hot-page" hidden>
+  <header><p class="meta">SDU Portal · Запись облачного теста на 8 000 студентов</p>
+    <h1>500 заявок на 100 мест</h1>
+    <p class="intro">Пять секунд регистрации на популярную секцию. Одновременно 7 500 других студентов продолжают выбирать курсы.</p>
+  </header>
+  <div class="board">
+    <section class="room" aria-label="Заполнение популярной секции">
+      <div class="roomhead"><h2>Занятые места</h2><b class="seatcount"><span id="occupied">0</span> / 100</b></div>
+      <div class="seats" id="seats" aria-hidden="true"></div>
+      <p class="legend">Каждая ячейка обозначает одно подтверждённое зачисление.</p>
+    </section>
+    <div class="stats" aria-label="События по часам клиента k6">
+      <p><span>Отправлено заявок на секцию</span><strong id="sent">0</strong></p>
+      <p><span>Получили ответ «Мест нет»</span><strong id="full">0</strong></p>
+      <p><span>Зачислений на другие секции</span><strong id="other">0</strong></p>
+      <small>По времени отправки и получения ответов клиентом k6.</small>
+    </div>
+  </div>
+  <div class="timeline"><label for="scrub" class="sr">Время от начала пятисекундного интервала</label><output id="timer" for="scrub" class="timer">0,00 с</output><input id="scrub" type="range" min="0" max="5000" step="1" value="0"></div>
+  <div class="controls">
+    <button id="play" type="button" class="primary">Старт</button>
+    <button id="reset" type="button">Сначала</button>
+    <label>Скорость <select id="speed"><option value="0.1">0,1×</option><option value="0.25" selected>0,25×</option><option value="1">1×</option></select></label>
+  </div>
+  <details class="outcome" id="outcome"><summary>Результат и сверка PostgreSQL</summary>
+    <p><strong>В интервале пика</strong> все 500 заявок дошли до шлюза за 4,890 с. На других секциях прошли 536 регистраций и 6 964 чтения. Все 7 500 фоновых запросов получили успешный ответ.</p>
+    <p><strong>За пять минут</strong> PostgreSQL подтвердил 24 500 решений и 24 100 активных зачислений. Неожиданных HTTP-ошибок и таймаутов среди отправленных запросов было 0.</p>
+    <p><b>Строгий критерий частоты действий не пройден.</b> Генератор пропустил одно чтение в самом начале теста. Отправлено 479 999 из 480 000 запланированных действий.</p>
+  </details>
+  <footer>Интервал 120–125 с пятиминутного прогона · <span id="run"></span></footer>
+  <span class="sr" role="status" id="notice"></span>
+</main>
+<script type="application/json" id="record">{"runId":"modal-20261126T184727Z-880497","slotStartMs":0,"scheduledSlotDurationMs":5000,"durationMs":5000,"lastClientResultMs":4976,"timeBasis":"Integer milliseconds from the scheduled start of action slot 25 on the k6 clock. Start events mark client request initiation; response events mark the time at which the client received the result.","events":{"hotStartsMs":[76,78,81,82,86,168,172,173,175,176,179,179,183,186,190,270,271,273,274,276,277,280,284,286,287,292,368,372,374,376,378,382,384,386,386,390,391,470,473,477,481,481,483,484,487,487,491,494,574,578,578,581,582,584,585,590,592,595,600,676,680,680,683,685,686,690,692,693,694,698,775,777,781,785,787,789,791,792,795,795,799,879,882,885,886,889,890,892,894,898,900,904,907,985,985,987,988,991,991,994,998,1001,1006,1086,1090,1093,1096,1100,1100,1103,1104,1184,1188,1190,1193,1198,1198,1200,1202,1206,1208,1288,1291,1295,1296,1298,1300,1302,1307,1309,1313,1316,1393,1394,1396,1398,1399,1401,1404,1407,1409,1411,1414,1491,1494,1499,1501,1505,1507,1508,1509,1511,1515,1592,1598,1600,1603,1604,1606,1607,1610,1611,1614,1617,1621,1697,1700,1701,1704,1706,1707,1709,1712,1716,1718,1722,1799,1803,1805,1806,1809,1814,1815,1816,1818,1820,1897,1900,1904,1907,1911,1914,1915,1915,1917,1919,1922,2002,2005,2008,2009,2012,2013,2015,2016,2020,2023,2026,2030,2106,2107,2110,2112,2113,2114,2118,2121,2124,2128,2205,2209,2212,2216,2220,2223,2223,2225,2227,2307,2311,2314,2317,2321,2322,2324,2324,2328,2331,2334,2411,2414,2418,2419,2422,2422,2425,2429,2432,2436,2439,2516,2519,2521,2523,2527,2530,2531,2533,2537,2615,2618,2621,2624,2629,2630,2631,2632,2634,2636,2640,2716,2719,2723,2727,2727,2729,2730,2732,2734,2738,2740,2744,2823,2824,2828,2828,2830,2831,2835,2839,2841,2845,2923,2927,2928,2930,2932,2936,2937,2940,2940,2942,3020,3024,3027,3030,3034,3036,3037,3039,3041,3041,3046,3049,3125,3129,3131,3133,3135,3136,3139,3139,3144,3146,3149,3153,3230,3234,3234,3236,3238,3240,3244,3246,3247,3251,3329,3331,3335,3338,3343,3347,3347,3348,3350,3353,3429,3434,3437,3439,3443,3444,3446,3447,3451,3455,3457,3537,3541,3543,3544,3545,3548,3552,3555,3560,3639,3642,3643,3646,3650,3654,3655,3656,3662,3737,3742,3744,3747,3752,3753,3754,3755,3758,3759,3762,3838,3842,3846,3848,3851,3852,3853,3855,3857,3860,3863,3868,3947,3947,3951,3951,3953,3954,3959,3962,3964,3968,4045,4049,4051,4053,4055,4059,4061,4062,4063,4067,4067,4144,4146,4151,4153,4158,4158,4161,4161,4163,4164,4168,4171,4253,4254,4255,4259,4259,4262,4262,4266,4269,4272,4277,4353,4356,4358,4360,4360,4363,4367,4368,4371,4372,4375,4451,4454,4459,4461,4465,4467,4468,4470,4471,4473,4477,4557,4560,4563,4563,4566,4568,4569,4571,4574,4578,4580,4660,4664,4665,4667,4668,4671,4676,4678,4682,4763,4765,4766,4770,4773,4776,4778,4780,4780,4861,4864,4867,4870,4874,4877,4966],"hotEnrolledMs":[86,88,91,92,97,178,182,183,186,188,188,190,194,195,199,281,282,285,287,290,290,295,297,298,300,302,378,382,385,386,388,392,395,396,397,400,402,480,483,487,491,493,494,495,496,498,501,505,584,589,590,592,593,594,596,600,602,605,609,686,690,691,693,695,696,700,702,703,704,708,786,787,791,795,797,800,801,803,805,806,809,889,892,895,897,899,900,902,904,908,911,914,917,994,996,998,999,1001,1002,1004],"hotFullMs":[1009,1011,1017,1097,1100,1103,1106,1110,1111,1113,1114,1194,1198,1200,1204,1208,1209,1211,1213,1216,1219,1299,1301,1305,1307,1309,1310,1313,1316,1319,1324,1326,1403,1405,1406,1408,1410,1411,1414,1418,1419,1421,1424,1501,1504,1508,1511,1515,1517,1519,1520,1522,1525,1602,1608,1610,1614,1614,1616,1617,1620,1621,1624,1627,1631,1707,1710,1711,1713,1716,1717,1718,1722,1726,1728,1731,1809,1813,1815,1816,1818,1823,1825,1827,1828,1829,1907,1909,1914,1917,1921,1924,1925,1926,1927,1929,1932,2012,2015,2018,2019,2022,2022,2025,2026,2030,2033,2036,2041,2116,2118,2120,2122,2123,2124,2128,2131,2134,2138,2216,2220,2223,2227,2232,2234,2237,2238,2240,2317,2321,2324,2327,2330,2332,2334,2335,2338,2341,2346,2422,2425,2428,2431,2434,2436,2437,2439,2442,2447,2449,2526,2529,2531,2535,2538,2540,2543,2544,2548,2625,2628,2631,2634,2638,2640,2641,2643,2644,2646,2650,2726,2730,2736,2738,2739,2741,2742,2744,2747,2749,2751,2754,2832,2835,2838,2839,2841,2842,2845,2849,2851,2855,2933,2937,2938,2940,2942,2946,2947,2950,2951,2952,3031,3034,3037,3040,3045,3046,3047,3049,3051,3052,3056,3058,3134,3139,3142,3143,3144,3146,3148,3149,3153,3156,3160,3163,3240,3244,3244,3246,3247,3250,3254,3256,3257,3261,3339,3341,3344,3349,3353,3356,3357,3358,3361,3363,3439,3443,3446,3449,3453,3455,3457,3458,3461,3465,3467,3547,3551,3552,3554,3555,3558,3562,3565,3570,3649,3652,3653,3656,3660,3663,3665,3666,3671,3747,3752,3754,3757,3762,3763,3765,3766,3768,3770,3772,3848,3852,3856,3858,3861,3862,3864,3866,3867,3870,3873,3879,3956,3959,3961,3963,3964,3965,3968,3971,3974,3978,4056,4059,4061,4063,4065,4069,4070,4072,4073,4076,4078,4154,4157,4161,4163,4167,4169,4171,4172,4173,4174,4179,4181,4264,4265,4267,4269,4270,4272,4273,4276,4278,4282,4287,4363,4366,4370,4370,4371,4373,4377,4379,4380,4382,4384,4461,4464,4470,4472,4475,4477,4478,4481,4482,4483,4487,4567,4570,4573,4574,4576,4578,4581,4582,4584,4587,4589,4671,4674,4675,4677,4678,4681,4688,4691,4693,4773,4776,4777,4780,4783,4786,4788,4789,4791,4870,4873,4878,4880,4884,4887,4976],"regularEnrolledMs":[30,63,85,117,140,142,150,165,167,172,174,191,197,221,230,242,251,253,261,275,283,295,306,314,328,337,338,347,360,362,368,370,384,393,401,417,424,439,446,448,457,471,478,481,488,504,511,525,533,535,543,558,560,565,568,591,598,613,623,636,643,646,651,653,668,675,679,685,699,707,731,739,754,756,762,764,772,786,794,796,811,823,841,843,848,849,866,873,874,881,898,905,928,937,951,959,960,969,982,985,991,993,1006,1015,1024,1036,1039,1046,1064,1068,1071,1079,1094,1102,1124,1132,1147,1155,1159,1164,1180,1182,1186,1188,1212,1218,1235,1244,1259,1266,1267,1274,1276,1289,1297,1300,1308,1322,1330,1343,1351,1353,1371,1377,1378,1384,1385,1409,1415,1432,1440,1461,1463,1469,1472,1486,1494,1495,1503,1518,1525,1551,1557,1573,1574,1580,1582,1589,1605,1612,1628,1635,1658,1661,1666,1668,1682,1691,1693,1701,1715,1723,1746,1754,1769,1777,1778,1787,1801,1802,1808,1811,1826,1832,1841,1855,1858,1865,1880,1887,1888,1897,1911,1919,1943,1952,1965,1974,1976,1985,1997,1999,2006,2007,2029,2038,2054,2061,2076,2083,2086,2091,2094,2110,2115,2126,2140,2147,2162,2170,2172,2179,2194,2196,2201,2205,2215,2229,2236,2250,2258,2280,2282,2289,2290,2304,2312,2314,2322,2336,2347,2358,2369,2376,2391,2398,2401,2408,2423,2435,2446,2454,2463,2477,2480,2484,2487,2501,2509,2510,2519,2534,2541,2567,2572,2587,2595,2597,2604,2620,2621,2626,2630,2651,2658,2674,2675,2681,2684,2697,2704,2707,2713,2715,2729,2743,2762,2769,2787,2793,2795,2801,2817,2818,2823,2825,2834,2847,2857,2872,2879,2902,2904,2910,2911,2927,2935,2943,2959,2967,2982,2988,2991,2998,3013,3020,3022,3030,3044,3053,3068,3077,3084,3099,3101,3108,3110,3122,3131,3132,3140,3154,3162,3178,3184,3187,3195,3209,3218,3219,3226,3241,3249,3272,3281,3294,3297,3303,3307,3319,3327,3329,3336,3338,3352,3361,3383,3392,3406,3413,3415,3423,3438,3445,3447,3456,3469,3478,3491,3497,3499,3501,3528,3529,3532,3533,3548,3557,3581,3588,3603,3611,3612,3620,3634,3642,3643,3651,3668,3675,3688,3690,3699,3706,3720,3722,3728,3731,3745,3753,3777,3785,3798,3806,3809,3817,3830,3839,3840,3849,3863,3869,3894,3904,3918,3919,3924,3926,3943,3949,3951,3957,3960,3973,3981,3995,4004,4005,4014,4027,4035,4037,4044,4060,4067,4092,4099,4113,4115,4121,4124,4146,4147,4155,4156,4169,4177,4201,4209,4225,4232,4233,4241,4256,4263,4274,4288,4295,4311,4313,4317,4320,4327,4342,4344,4350,4352,4367,4374,4398,4406,4420,4428,4430,4438,4453,4460,4463,4471,4485,4493,4506,4516,4524,4538,4541,4547,4548,4565,4571,4580,4596,4603,4618,4625,4628,4635,4649,4657,4660,4667,4682,4690,4713,4721,4739,4742,4746,4747,4767,4770,4775,4778,4792,4799,4813,4821,4823,4831,4845,4853,4856,4877,4910,4933,4935]},"slot":{"actors":8000,"hotClaims":500,"seats":100,"enrolled":100,"full":400,"regularEnrolled":536,"regularReads":6964,"regularActors":7500,"unexpectedErrors":0,"gatewayHotSpanMs":4890},"cycle":{"plannedActions":480000,"sentActions":479999,"skippedActions":1,"unexpectedErrors":0,"activeEnrollments":24100,"durableOutcomes":24500,"sqlPassed":true,"strictSchedulePassed":false},"evidence":{"events":"measure-ledger.log.gz","slot":"gateway-slot-25-observation.json","sql":"selection-sql-gate.json","cycle":"report.json","regularReadsTiming":"Aggregate only; no per-read timestamps in this replay."}}</script>
+<script>
+const data = JSON.parse(document.getElementById('record').textContent);
+const byId = id => document.getElementById(id);
+const cells = Array.from({length:data.slot.seats}, () => {
+  const seat = document.createElement('i');
+  seat.className = 'seat';
+  byId('seats').append(seat);
+  return seat;
+});
+byId('run').textContent = data.runId;
+byId('scrub').max = String(data.durationMs);
+let elapsed = 0, previous = 0, frame = 0, playing = false;
+function occurred(series) {
+  let lo = 0, hi = series.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (series[mid] <= elapsed) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+function paint() {
+  const {hotEnrolledMs,hotStartsMs,hotFullMs,regularEnrolledMs} = data.events;
+  const enrolled = occurred(hotEnrolledMs);
+  byId('occupied').textContent = enrolled;
+  byId('sent').textContent = occurred(hotStartsMs);
+  byId('full').textContent = occurred(hotFullMs);
+  byId('other').textContent = occurred(regularEnrolledMs);
+  for (let i = 0; i < cells.length; i++) cells[i].classList.toggle('occupied', i < enrolled);
+  byId('timer').textContent = (elapsed / 1000).toFixed(2).replace('.',',') + ' с';
+  byId('scrub').value = String(Math.round(elapsed));
+  byId('play').textContent = playing ? 'Пауза' : elapsed >= data.durationMs ? 'Ещё раз' : elapsed > 0 ? 'Продолжить' : 'Старт';
+}
+function stop() { playing = false; cancelAnimationFrame(frame); }
+function advance(now) {
+  elapsed = Math.min(data.durationMs, elapsed + (now - previous) * Number(byId('speed').value));
+  previous = now;
+  if (elapsed >= data.durationMs) {
+    stop(); byId('outcome').open = true; byId('notice').textContent = 'Повтор завершён. Итоговая сверка открыта.';
+  } else frame = requestAnimationFrame(advance);
+  paint();
+}
+byId('play').onclick = () => {
+  if (playing) stop();
+  else {
+    if (elapsed >= data.durationMs) { elapsed = 0; byId('outcome').open = false; }
+    playing = true; previous = performance.now(); frame = requestAnimationFrame(advance);
+  }
+  paint();
+};
+byId('reset').onclick = () => { stop(); elapsed = 0; byId('outcome').open = false; byId('notice').textContent=''; paint(); };
+byId('scrub').oninput = event => { stop(); elapsed = Number(event.target.value); paint(); };
+paint();
+</script>
+<script>
+(function(){
+ function switchView(name) {
+  const hot=name==='hot';
+  document.getElementById('hot-page').hidden=!hot;
+  document.getElementById('load-dashboard').hidden=hot;
+  document.getElementById('view-load').setAttribute('aria-pressed',String(!hot));
+  document.getElementById('view-hot').setAttribute('aria-pressed',String(hot));
+  if(!hot){stop();paint();}
+  document.dispatchEvent(new CustomEvent('replayview',{detail:name}));
+  window.scrollTo(0,0);
+ }
+ window.showHot=()=>switchView('hot');
+ window.showLoad=()=>switchView('load');
+ document.getElementById('view-hot').onclick=window.showHot;
+ document.getElementById('view-load').onclick=window.showLoad;
+ switchView(location.hash==='#hot'?'hot':'load');
+})();
+</script>
+</html>

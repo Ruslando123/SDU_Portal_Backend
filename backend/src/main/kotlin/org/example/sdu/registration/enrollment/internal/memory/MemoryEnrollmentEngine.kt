@@ -40,6 +40,7 @@ class MemoryEnrollmentEngine(private val current: CurrentActor, private val sett
     private var decisions = 0
     init {
         metrics.gauge("portal.memory.projector.sql", settings) { if (it.projectorMode == "sql") 1.0 else 0.0 }
+        metrics.gauge("portal.memory.projector.batch.size", settings) { it.projectorBatchSize.toDouble() }
         metrics.gauge("portal.memory.pending", pending)
         metrics.gauge("portal.memory.ready", this) { if (it.phase == "READY") 1.0 else 0.0 }
     }
@@ -60,7 +61,7 @@ class MemoryEnrollmentEngine(private val current: CurrentActor, private val sett
                 }
             }
             journal = factory.open()
-            while (requireNotNull(journal).projectOne(projector::project)) Unit
+            while (requireNotNull(journal).projectBatch(settings.projectorBatchSize, projector::projectBatch) > 0) Unit
             state = loader.load()
             check(state.outcomes.size < settings.maxDecisions)
             started = System.nanoTime()
@@ -68,14 +69,7 @@ class MemoryEnrollmentEngine(private val current: CurrentActor, private val sett
             if (settings.autoProject) worker = Thread({
                 try {
                     while (phase == "READY") {
-                        if (requireNotNull(journal).projectOne { event ->
-                            val began = System.nanoTime()
-                            projector.project(event)
-                            metrics.timer("portal.memory.projection").record(System.nanoTime() - began, TimeUnit.NANOSECONDS)
-                        }) {
-                            pending.decrementAndGet()
-                            metrics.counter("portal.memory.projected").increment()
-                        } else Thread.sleep(10)
+                        if (projectPending() == 0) Thread.sleep(10)
                     }
                 } catch (_: InterruptedException) { Thread.currentThread().interrupt() }
                 catch (_: Exception) { phase = "FAILED"; metrics.counter("portal.memory.projection.failures").increment() }
@@ -85,6 +79,22 @@ class MemoryEnrollmentEngine(private val current: CurrentActor, private val sett
             release()
             throw failure
         }
+    }
+    private fun projectPending(): Int {
+        val cycleStarted = System.nanoTime()
+        val count = requireNotNull(journal).projectBatch(settings.projectorBatchSize) { deliveries ->
+            val started = System.nanoTime()
+            projector.projectBatch(deliveries)
+            val duration = System.nanoTime() - started
+            metrics.timer("portal.memory.projection.batch").record(duration, TimeUnit.NANOSECONDS)
+            if (settings.projectorBatchSize == 1) metrics.timer("portal.memory.projection").record(duration, TimeUnit.NANOSECONDS)
+        }
+        if (count > 0) {
+            metrics.timer("portal.memory.projection.cycle").record(System.nanoTime() - cycleStarted, TimeUnit.NANOSECONDS)
+            pending.addAndGet(-count)
+            metrics.counter("portal.memory.projected").increment(count.toDouble())
+        }
+        return count
     }
     private fun ready() {
         if (phase == "NEW") start()
@@ -221,7 +231,11 @@ class MemoryEnrollmentEngine(private val current: CurrentActor, private val sett
         ready()
         check(!settings.autoProject) { "Manual drain is test-only; automatic projector owns its channel" }
         var count = 0
-        while (requireNotNull(journal).projectOne(projector::project)) { pending.decrementAndGet(); count++ }
+        while (true) {
+            val projected = projectPending()
+            if (projected == 0) break
+            count += projected
+        }
         count
     }
     fun status(): Map<String, Any> = mapOf("state" to phase, "pending" to pending.get(), "confirmed" to decisions,

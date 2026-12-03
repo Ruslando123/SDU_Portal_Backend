@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Живая нагрузка · SDU Performance Lab</title>
+<style>
+:root {
+  --paper:#f7f7fb;--ink:#252138;--dim:#655f74;--stroke:#dfdce8;--violet:#6347ad;
+  --stage:#201d33;--http:#b9abff;--enrollments:#7ce7ba;--entries:#ffbf80;
+  --sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+}
+* {box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit} button,select{cursor:pointer} button:disabled,input:disabled{cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid #9c81f3;outline-offset:3px}
+h1,h2,h3,p{margin:0} button,a,input,select{touch-action:manipulation}
+.wrap{width:min(1376px,calc(100% - clamp(32px,7vw,100px)));margin-inline:auto}
+.bar{background:#fff;border-bottom:1px solid var(--stroke)}.bar-inner{min-height:61px;display:flex;align-items:center;gap:17px}
+.brand{font:italic 900 29px/1 Arial,sans-serif;letter-spacing:-.12em;color:#292345;display:flex;align-items:center}
+.brand::before{content:"";width:6px;height:19px;margin-right:7px;border-left:4px solid #7862da;border-right:3px solid #7862da;transform:skew(-15deg)}
+.brand-sub{padding-left:16px;border-left:1px solid var(--stroke);font-weight:650;font-size:13px}
+.origin{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--dim);font-size:12px}
+.icon{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}.defs{position:absolute;width:0;height:0;overflow:hidden}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:clamp(22px,3.4vw,44px) 0 23px}
+.hero h1{font-size:clamp(38px,4.7vw,64px);letter-spacing:-.065em;line-height:1.02;font-weight:700}.hero p{margin-top:9px;color:var(--dim);max-width:75ch}
+.status{display:inline-flex;align-items:center;gap:8px;background:#eeedf4;padding:6px 12px;color:#534b66;border-radius:18px;font-weight:600;font-size:13px;white-space:nowrap}
+.status::before{content:"";width:7px;height:7px;border-radius:50%;background:#938aa7}
+.status[data-state=running],.status[data-state=completed]{background:#e4f3eb;color:#2c684a}.status[data-state=running]::before,.status[data-state=completed]::before{background:#3c8c69}
+.status[data-state=preparing],.status[data-state=verifying],.status[data-state=stopping]{background:#fff0d8;color:#80571f}.status[data-state=preparing]::before,.status[data-state=verifying]::before,.status[data-state=stopping]::before{background:#b57c28}
+.status[data-state=disconnected],.status[data-state=failed]{background:#fae8e5;color:#8c3631}.status[data-state=disconnected]::before,.status[data-state=failed]::before{background:#b75048}
+.layout{display:grid;grid-template-columns:minmax(0,2.25fr) minmax(286px,1fr);align-items:start;gap:16px}
+.data-column,.panel,.stage{min-width:0}.stage{background:var(--stage);color:#f8f6ff;padding:clamp(14px,2vw,25px);border-radius:17px;background-image:radial-gradient(ellipse at 90% -30%,#39334f,transparent 58%)}
+.card-head,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.eyebrow{font:600 10px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#bcb3d6}
+.stage h2,.panel h2{font-size:clamp(21px,2.25vw,30px);letter-spacing:-.045em;line-height:1.17;font-weight:650}.stage h2{margin-top:4px}
+.range{border:1px solid #58516e;background:#302c44;border-radius:7px;color:#eee9f8;padding:6px 7px;font-size:12px}
+.legend{display:flex;flex-wrap:wrap;gap:5px 10px;margin:17px 0 4px}.legend button{border:1px solid transparent;border-radius:6px;padding:4px 5px;background:transparent;color:#eae6f4;font-size:12px;font-weight:550;display:inline-flex;align-items:center;gap:7px}
+.legend button:hover{border-color:#57506a}.legend button[aria-pressed=false]{color:#aca5bc;text-decoration:line-through}.legend button[aria-pressed=false] i{opacity:.36}.legend i{width:16px;height:3px;border-radius:3px;background:var(--series);display:inline-block}
+.plot{position:relative}.plot svg{display:block;width:100%;height:clamp(220px,21vw,305px);overflow:hidden;touch-action:pan-y}.empty{position:absolute;inset:0 0 24px;display:grid;place-content:center;text-align:center;pointer-events:none;color:#d3ccde;gap:4px}.empty strong{font-size:16px;font-weight:580}.empty small{font-size:12px;color:#afa7c6}
+.tip{position:absolute;z-index:2;pointer-events:none;min-width:120px;max-width:calc(100% - 8px);box-shadow:0 3px 16px #09071377;background:#faf9ff;color:#282339;border-radius:8px;padding:8px 11px;font:11px/1.6 var(--mono);white-space:pre-line}
+.plot-note{font-size:11px;color:#bab2cd}.chart-bottom{padding-top:11px;margin-top:5px;border-top:1px solid #454052;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.clock{font:600 15px var(--mono);color:#f5f2ff;white-space:nowrap}
+.totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}
+.kpi{min-width:0;background:#fff;border:1px solid var(--stroke);border-radius:11px;padding:13px 15px}
+.kpi .label{display:flex;align-items:center;gap:6px;font-size:12px;color:#5d556e}.kpi .icon{width:15px;height:15px}
+.kpi b{display:block;font-variant-numeric:tabular-nums;font-weight:650;letter-spacing:-.045em;font-size:clamp(25px,2.5vw,37px);line-height:1.15;margin-top:7px}
+.kpi small{display:block;margin-top:4px;color:var(--dim);font-size:11px}.kpi.http{background:#eeeafa;border-color:#dbd5ee}.kpi.http b{color:#4e398c}
+.panel{background:#fff;border:1px solid var(--stroke);border-radius:15px;padding:clamp(15px,1.7vw,23px)}.panel h2{font-size:22px}
+.panel-head{display:flex;align-items:center;gap:8px;margin-bottom:16px}.panel-head .icon{color:#75618f}.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+fieldset{border:0;padding:0;margin:0;min-width:0}legend{padding:0}.cut{margin-top:15px;padding-top:12px;border-top:1px solid var(--stroke)}.fields label{display:grid;align-content:start;gap:4px;font-size:12px;font-weight:550;color:#514a61}
+.fields input{width:100%;min-width:0;border:1px solid #cfcbdc;border-radius:7px;background:white;padding:7px 9px;font:600 15px/1.2 var(--mono);color:#2e293d}
+input:disabled{background:#f3f2f6;color:#716c7c}.fields input:focus{border-color:#8a73b9}
+.field-title{font-size:14px;font-weight:640;margin-bottom:8px}.wide{grid-column:1/-1}
+.launch{margin-top:15px}.primary,.secondary,.stop{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;border-radius:8px;border:1px solid transparent;font-size:14px;font-weight:620;line-height:1.2}
+.primary{background:#58429c;color:#fff}.primary:hover:not(:disabled){background:#493285}.secondary{background:#fff;border-color:var(--stroke)}.stop{background:#fff4f1;color:#8e4139;border-color:#e4bfba}
+.primary:disabled,.secondary:disabled,.stop:disabled{opacity:.55}.launch button{width:100%}
+.health{margin-top:12px}.health h2{font-size:19px}.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 17px;margin:10px 0 0}.checks div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #ebe9f1;min-width:0}.checks dt{color:var(--dim);font-size:12px}.checks dd{margin:0;font:600 14px/1.25 var(--mono)}.checks dd.alert{color:#9c3c35}
+.outcome{border-top:1px solid var(--stroke);margin-top:8px;padding-top:10px;display:grid;gap:5px}.outcome p{font-size:12px;color:#565166;overflow-wrap:anywhere}.outcome b{font-weight:630;color:var(--ink)}
+.sql-details{margin:6px 0;font-size:13px}.sql-details summary{cursor:pointer;font-weight:610}.sql-details .checks{margin-top:5px}.sql-details .hot{padding-top:5px}.hot-row{display:grid;align-items:center;grid-template-columns:auto 1fr auto;gap:9px;margin:5px 0;font-size:12px;color:var(--dim)}.hot-row progress{accent-color:#567d6d;width:100%;height:7px}.hot-row b{font:600 12px var(--mono)}.report{display:inline-flex;align-items:center;gap:5px;color:var(--violet);font-weight:650;font-size:13px;width:fit-content}.error{padding:9px 11px;border-radius:7px;background:#fff0ed;color:#963b32;overflow-wrap:anywhere;font-size:13px;margin-top:10px}
+.message{margin-top:10px;font-size:12px;color:var(--dim);overflow-wrap:anywhere}.page-end{display:flex;justify-content:space-between;gap:9px;color:var(--dim);font-size:11px;margin:17px 0 26px}.page-end code{overflow-wrap:anywhere;text-align:right}
+dialog{width:min(410px,calc(100% - 30px));padding:22px;border:1px solid var(--stroke);border-radius:15px;color:var(--ink);box-shadow:0 14px 60px #1d182f38}
+dialog::backdrop{background:#211a3680}dialog h2{font-size:23px;letter-spacing:-.035em}dialog p{font-size:14px;margin:8px 0 14px;color:var(--dim)}dialog .row{justify-content:flex-end}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:860px){.layout{grid-template-columns:minmax(0,1.65fr) minmax(255px,1fr);gap:11px}.wrap{width:calc(100% - 32px)}.stage{padding:15px}.panel{padding:14px}.checks{grid-template-columns:1fr}.kpi{padding:10px}.legend{gap:3px}}
+@media(max-width:700px){.layout{grid-template-columns:1fr}.hero{align-items:flex-start;flex-direction:column;gap:12px}.bar-inner{min-height:52px}.hero h1{font-size:39px}.hero p{font-size:13px}.checks{grid-template-columns:repeat(2,minmax(0,1fr))}.plot svg{height:235px}.page-end{flex-wrap:wrap}.page-end code{text-align:left}}
+@media(max-width:450px){.wrap{width:calc(100% - 22px)}.origin{font-size:10px;gap:3px}.origin .icon{width:14px;height:14px}.bar-inner{gap:8px}.brand-sub{padding-left:8px;font-size:12px}.brand{font-size:24px}.stage{padding:12px}.card-head{flex-wrap:wrap;align-items:flex-start}.range{font-size:11px}.totals{gap:4px}.kpi{padding:8px 6px}.kpi .label{font-size:10px;gap:3px}.kpi .icon{display:none}.kpi small{font-size:10px}.kpi b{font-size:24px}.checks{grid-template-columns:1fr}.legend{margin-top:9px;column-gap:2px}.legend button{font-size:11px;padding:5px 3px;gap:4px}.legend i{width:12px}.hero{padding:19px 0 15px}}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true"><defs>
+<symbol id="i-activity" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></symbol>
+<symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m0-15a3 3 0 0 1 0 6m3 3a5 5 0 0 1 3 5"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+<symbol id="i-tune" viewBox="0 0 24 24"><path d="M3 7h6m5 0h7M3 17h12m5 0h1"/><circle cx="11.5" cy="7" r="2.5"/><circle cx="17.5" cy="17" r="2.5"/></symbol>
+<symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8m-4-3v3"/></symbol>
+</defs></svg>
+<header class="bar"><div class="wrap bar-inner"><div class="brand" aria-label="SDU">SDU</div><div class="brand-sub" lang="en">Performance Lab</div><div class="origin"><svg class="icon" aria-hidden="true"><use href="#i-monitor"/></svg>k6 → Spring Boot → PostgreSQL</div></div></header>
+<main class="wrap">
+<div class="hero"><div><h1>Живая нагрузка</h1><p>Каждый студент входит в портал в своё время и сразу может выбирать предметы.</p></div><span class="status" id="status" role="status">Подключение</span></div>
+<div class="layout">
+<div class="data-column">
+<section class="stage" aria-labelledby="chart-title">
+<div class="card-head"><div><div class="eyebrow">Поток событий k6</div><h2 id="chart-title">Нагрузка по секундам</h2></div><label><span class="sr">Интервал графика</span><select class="range" id="range"><option value="60">За 1 минуту</option><option value="300">За 5 минут</option><option value="all">Весь прогон</option></select></label></div>
+<div class="legend" aria-label="Ряды графика"><button type="button" aria-pressed="true" data-series="http"><i style="--series:var(--http)"></i>HTTP-запросы</button><button type="button" aria-pressed="true" data-series="enrollments"><i style="--series:var(--enrollments)"></i>Зачисления</button><button type="button" aria-pressed="true" data-series="entries"><i style="--series:var(--entries)"></i>Вход в портал</button></div>
+<div id="plot" class="plot"><svg id="chart" tabindex="0" role="group" aria-label="События за секунду. Используйте стрелки для просмотра измерений."></svg><div id="empty" class="empty"><strong>Ожидание первого измерения</strong><small>Данные появятся при работе k6</small></div><div id="tip" class="tip" hidden></div></div>
+<div id="chart-reading" class="sr" aria-live="polite"></div>
+<div class="chart-bottom"><span class="plot-note">Шаг 1 с · последняя секунда уточняется</span><time class="clock" id="clock">—</time></div>
+</section>
+<section class="totals" aria-label="С начала прогона">
+<div class="kpi http"><span class="label"><svg class="icon" aria-hidden="true"><use href="#i-activity"/></svg>HTTP-запросы</span><b id="total-http">—</b><small>Вызовы API от k6</small></div>
+<div class="kpi"><span class="label"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Зачисления</span><b id="total-enrollments">—</b><small>Подтверждено по HTTP</small></div>
+<div class="kpi"><span class="label"><svg class="icon" aria-hidden="true"><use href="#i-people"/></svg>Вошли в портал</span><b id="total-entries">—</b><small>Открыли свой профиль</small></div>
+</section>
+<section class="panel health" aria-labelledby="checks-title"><h2 id="checks-title">Исходы прогона</h2>
+<dl class="checks"><div><dt>Ошибки запросов и проверок</dt><dd id="count-errors">—</dd></div><div><dt>Отказы по правилам записи</dt><dd id="count-denials">—</dd></div><div><dt>Завершённые HTTP-вызовы</dt><dd id="count-responses">—</dd></div><div><dt>Успешные логины</dt><dd id="count-logins">—</dd></div><div><dt>Завершили сценарий</dt><dd id="count-finished">—</dd></div><div><dt>Пропущенные итерации k6</dt><dd id="count-dropped">—</dd></div></dl>
+<div class="outcome"><p><b>Сверка PostgreSQL</b> · <span id="sql-result">Нет результата</span></p><p><b>Очистка стенда</b> · <span id="cleanup-result">Нет результата</span></p><details class="sql-details" id="sql-details" hidden><summary>Результаты сверки и места в секциях</summary><dl class="checks"><div><dt>Зачисления · факт / ожидалось</dt><dd id="sql-enrolled">—</dd></div><div><dt>«Мест нет» · факт / ожидалось</dt><dd id="sql-full">—</dd></div><div><dt>Сохранённые решения</dt><dd id="sql-durable">—</dd></div><div><dt>Расхождения HTTP и базы</dt><dd id="sql-mismatch">—</dd></div></dl><div class="hot" id="sql-hot"></div></details><a class="report" id="report" href="#" hidden>Скачать отчёт JSON ↓</a></div>
+</section>
+</div>
+<aside class="panel" aria-labelledby="settings-title"><div class="panel-head"><svg class="icon" aria-hidden="true"><use href="#i-tune"/></svg><h2 id="settings-title">Параметры прогона</h2></div>
+<form id="settings"><fieldset id="config"><div class="fields">
+<label>Студенты<input name="students" type="number" step="1" min="1" max="8000" required value="40"></label>
+<label>Факультеты<input name="faculties" type="number" step="1" min="1" max="24" required value="2"></label>
+<label class="wide">Время на вход и регистрацию, мин<input name="durationMinutes" type="number" step="1" min="1" max="60" required value="1"></label>
+</div><div class="cut"><h3 class="field-title">Популярные предметы</h3><div class="fields">
+<label class="wide">Количество предметов<input name="popularSubjects" type="number" step="1" min="0" max="5" required value="1"></label>
+<label>Претенденты на предмет<input name="contendersPerSubject" type="number" step="1" min="1" required value="10"></label>
+<label>Места в популярной секции<input name="seatsPerSection" type="number" step="1" min="1" required value="4"></label>
+</div><p id="expected-hot" class="message"></p></div></fieldset>
+<div class="launch"><button id="start" class="primary" type="submit" disabled>Запустить k6</button><button id="stop" class="stop" type="button" hidden>Остановить прогон</button></div></form>
+<p id="action-error" class="error" role="alert" hidden></p><p id="message" class="message" role="status" hidden></p>
+</aside>
+</div>
+<footer class="page-end"><span id="sync">Подключение к операторскому серверу…</span><code id="run-id"></code></footer>
+</main>
+<dialog id="confirm"><h2 id="confirm-title"></h2><p id="confirm-text"></p><div class="row"><button class="secondary" id="cancel" type="button" autofocus>Отмена</button><button id="accept" type="button" class="primary"></button></div></dialog>
+<script>
+'use strict';
+(() => {
+  const get = id => document.getElementById(id);
+  const form = get('settings');
+  const inputs = form.elements;
+  const fields = ['students','faculties','durationMinutes','popularSubjects','contendersPerSubject','seatsPerSection'];
+  const labels = {http:'HTTP-запросы',enrollments:'Зачисления',entries:'Вход в портал'};
+  const active = new Set(['preparing','running','verifying','stopping']);
+  const states = {idle:'Готов к запуску',preparing:'Подготовка стенда',running:'Идёт нагрузка',verifying:'Проверка результатов',stopping:'Завершение работы',completed:'Прогон завершён',failed:'Прогон прерван с ошибкой',stopped:'Остановлен оператором'};
+  const enabled = new Set(Object.keys(labels));
+  const number = new Intl.NumberFormat('ru-RU');
+  const fmt = value => Number.isFinite(value) ? number.format(value) : '—';
+  function clock(value) {
+    if (!Number.isFinite(value)) return '—';
+    const seconds = Math.max(0,Math.floor(value));
+    return String(Math.floor(seconds/60)).padStart(2,'0') + ':' + String(seconds%60).padStart(2,'0');
+  }
+
+  let state = {status:'idle', series:[]};
+  let connected = false;
+  let sending = false;
+  let pendingAction;
+  let configRunId;
+  let rows = [];
+  let chartBounds;
+  let selected = null;
+  let pointerInside = false;
+
+  function constraints() {
+    const students = inputs.students.valueAsNumber;
+    const hot = inputs.popularSubjects.valueAsNumber;
+    inputs.faculties.max = String(Number.isFinite(students) ? Math.max(1,Math.min(24,students)) : 24);
+    inputs.popularSubjects.max = String(Number.isFinite(students) ? Math.max(0,Math.min(5,students)) : 5);
+    inputs.contendersPerSubject.max = String(Math.max(1,Math.floor((students || 1) / (hot || 1))));
+    inputs.seatsPerSection.max = String(Math.max(1,students || 1));
+    for (const name of ['contendersPerSubject','seatsPerSection']) inputs[name].disabled = hot === 0;
+    const contenders = inputs.contendersPerSubject.valueAsNumber;
+    const seats = inputs.seatsPerSection.valueAsNumber;
+    let projection = '';
+    if (hot === 0) projection = 'Все студенты выбирают обычные секции.';
+    else if ([hot,contenders,seats,students].every(v=>Number.isInteger(v) && v>0) && hot*contenders<=students) {
+      projection = 'При выполнении всех заявок ожидается ответов «Мест нет» — '+fmt(hot*Math.max(0,contenders-seats))+'.';
+    }
+    get('expected-hot').textContent = projection;
+  }
+
+  function collectedConfig() {
+    const data = Object.fromEntries(fields.map(key=>[key,inputs[key].valueAsNumber]));
+    if (!data.popularSubjects) {
+      data.contendersPerSubject = 1;
+      data.seatsPerSection = 1;
+    }
+    return data;
+  }
+
+  function showNote(id, text) {
+    const node = get(id);
+    if (node.textContent !== text) node.textContent = text;
+    node.hidden = !text;
+  }
+
+  function checkText(value, missing) {
+    if (value === null || value === undefined) return missing;
+    if (typeof value === 'string') return value;
+    const success = typeof value === 'boolean' ? value : value.passed;
+    if (typeof success === 'boolean') {
+      const status = success ? 'Успешно' : 'Обнаружена проблема';
+      return value.message ? status + ' · ' + value.message : status;
+    }
+    return (typeof value.message === 'string' && value.message) || (typeof value.status === 'string' && value.status) || missing;
+  }
+
+  function resetConfigIfNeeded() {
+    if (!state.runId || !state.config || state.runId === configRunId) return;
+    configRunId = state.runId;
+    for (const key of fields) if (Number.isInteger(state.config[key])) inputs[key].value = state.config[key];
+    constraints();
+    selected = null;
+  }
+
+  function manageButtons() {
+    const busy = active.has(state.status);
+    get('config').disabled = busy || sending;
+    get('start').hidden = busy;
+    get('start').disabled = !connected || sending || busy;
+    get('stop').hidden = !busy;
+    get('stop').disabled = !connected || sending || ['verifying','stopping'].includes(state.status);
+  }
+
+  function renderState() {
+    resetConfigIfNeeded();
+    const status = get('status');
+    const statusText = connected ? (states[state.status] || 'Неизвестное состояние') : 'Связь с сервером прервана';
+    if (status.textContent !== statusText) status.textContent = statusText;
+    status.dataset.state = connected ? state.status : 'disconnected';
+    manageButtons();
+    const t = state.totals || {};
+    for (const key of Object.keys(labels)) get('total-'+key).textContent = state.runId ? fmt(t[key]) : '—';
+    for (const key of ['errors','denials','responses','logins','finished','dropped']) {
+      const node = get('count-'+key);
+      node.textContent = state.runId ? fmt(t[key]) : '—';
+      node.classList.toggle('alert',Boolean(state.runId) && (key === 'errors' || key === 'dropped') && t[key] > 0);
+    }
+    get('clock').textContent = state.runId ? clock(state.elapsedSeconds) : '—';
+    get('run-id').textContent = state.runId || '';
+    get('sql-result').textContent = checkText(state.verification,state.status==='verifying'?'Выполняется':'Нет результата');
+    get('cleanup-result').textContent = checkText(state.cleanup,'Нет результата');
+    const verification = state.verification;
+    const hasDetails = Number.isFinite(verification?.databaseEnrolled);
+    get('sql-details').hidden = !hasDetails;
+    if (hasDetails) {
+      get('sql-enrolled').textContent = fmt(verification.databaseEnrolled)+' / '+fmt(verification.expectedEnrolled);
+      get('sql-full').textContent = fmt(verification.databaseFull)+' / '+fmt(verification.expectedFull);
+      get('sql-durable').textContent = fmt(verification.durable);
+      get('sql-mismatch').textContent = fmt(verification.unmatchedOutcomes);
+      const seats = state.config?.seatsPerSection;
+      const hot = get('sql-hot');
+      hot.replaceChildren();
+      if (Number.isInteger(seats) && seats>0) {
+        Object.values(verification.popularOccupancy || {}).forEach((occupied,index)=>{
+          if (!Number.isFinite(occupied)) return;
+          const row = document.createElement('div'), name = document.createElement('span');
+          const meter = document.createElement('progress'), value = document.createElement('b');
+          name.textContent = 'Популярная секция ' + (index+1);
+          meter.max=seats;meter.value=occupied;meter.setAttribute('aria-hidden','true');
+          value.textContent=fmt(occupied)+' / '+fmt(seats);
+          row.className='hot-row';row.append(name,meter,value);hot.append(row);
+        });
+      }
+    }
+    const link = get('report');
+    link.hidden = true;
+    if (typeof state.reportUrl === 'string') {
+      try {
+        const url = new URL(state.reportUrl,location.href);
+        if (url.origin === location.origin && ['http:','https:'].includes(url.protocol)) {
+          link.href = url.href;
+          link.hidden = false;
+        }
+      } catch { /* Omit malformed report links. */ }
+    }
+    showNote('message',typeof state.message === 'string' ? state.message : '');
+    get('sync').textContent = connected ? 'Локальный k6 · обновление раз в секунду' :
+      (state.runId ? 'Показаны последние полученные измерения. Переподключение…' : 'Ожидание локального сервера…');
+    rows = (Array.isArray(state.series) ? state.series : []).filter(row=>row && Number.isInteger(row.second) && row.second>=0).sort((a,b)=>a.second-b.second);
+    draw();
+  }
+
+  const ns = 'http://www.w3.org/2000/svg';
+  function element(parent,name,attributes,content) {
+    const node = document.createElementNS(ns,name);
+    for (const [key,value] of Object.entries(attributes)) node.setAttribute(key,String(value));
+    if (content !== undefined) node.textContent = content;
+    parent.append(node);
+    return node;
+  }
+
+  function niceStep(peak) {
+    if (peak < 4) return 1;
+    const target = peak / 4;
+    const power = 10 ** Math.floor(Math.log10(target));
+    return ([1,2,5,10].find(step => power*step >= target) || 10) * power;
+  }
+
+  function draw() {
+    const svg = get('chart');
+    const box = svg.getBoundingClientRect();
+    const w = Math.max(160,Math.round(box.width)), h = Math.max(120,Math.round(box.height));
+    const left = w < 400 ? 32 : 40, right = 8, top = 11, bottom = h-23;
+    const last = rows.length ? rows[rows.length-1].second : 0;
+    const range = get('range').value;
+    const first = range === 'all' ? 0 : Math.max(0,last+1-Number(range));
+    const end = Math.max(first+1,last+1);
+    const visible = rows.filter(row=>row.second>=first && row.second<end);
+    let peak = 0;
+    for (const row of visible) for (const key of enabled) if (Number.isFinite(row[key])) peak = Math.max(peak,row[key]);
+    const step = niceStep(peak), ceiling = Math.max(step,Math.ceil(peak/step)*step);
+    const x = s => left+(s-first)/(end-first)*(w-left-right);
+    const y = count => bottom-count/ceiling*(bottom-top);
+    svg.setAttribute('viewBox','0 0 '+w+' '+h); svg.replaceChildren();
+    const ink = '#beb7d0';
+    const label = {fill:ink,'font-size':10,'font-family':'monospace'};
+    const lines = visible.length ? ceiling/step : 3;
+    for (let n=0;n<=lines;n++) {
+      const yy = bottom - (bottom-top)*n/lines;
+      element(svg,'line',{x1:left,y1:yy,x2:w-right,y2:yy,stroke:n?'#413c51':'#585169','stroke-dasharray':n?'2 5':'none'});
+      if (visible.length) element(svg,'text',{x:left-5,y:yy+3,'text-anchor':'end',...label},fmt(n*step));
+    }
+    get('empty').hidden = visible.length>0;
+    if (visible.length) {
+      const ticks = Math.max(1,Math.min(w < 440 ? 3 : 5,end-first));
+      for (let n=0;n<=ticks;n++) {
+        const second = first+Math.round((end-first)*n/ticks);
+        element(svg,'text',{x:x(second),y:h-6,'text-anchor':n===0?'start':n===ticks?'end':'middle',...label},clock(second));
+      }
+      for (const key of enabled) {
+        let d='', previous;
+        for (const row of visible) {
+          if (!Number.isFinite(row[key])) {previous=undefined;continue;}
+          const xx=x(row.second), yy=y(row[key]);
+          d += (previous===row.second-1 ? 'V'+yy : 'M'+xx+' '+yy) + 'H'+x(row.second+1);
+          previous=row.second;
+        }
+        if (d) element(svg,'path',{d,stroke:'var(--'+key+')',fill:'none','stroke-width':2,'stroke-linejoin':'round','data-line':key});
+      }
+    }
+    chartBounds = {x,first,end,visible,y,w,h,left,right,top,bottom};
+    drawSelection();
+  }
+
+  function drawSelection(readAloud=false) {
+    const svg = get('chart'), tip = get('tip');
+    svg.querySelector('.selection')?.remove();
+    const b = chartBounds;
+    const row = b?.visible.find(r=>r.second===selected);
+    if (!row) {
+      tip.hidden=true;
+      if (readAloud) get('chart-reading').textContent='';
+      return;
+    }
+    const shape=element(svg,'g',{class:'selection','pointer-events':'none','aria-hidden':'true'});
+    const xx=b.x(row.second+.5);
+    element(shape,'line',{x1:xx,x2:xx,y1:b.top,y2:b.bottom,stroke:'#d9d5e7','stroke-dasharray':'3 4'});
+    const parts=[clock(row.second)];
+    for (const key of enabled) {
+      parts.push(labels[key]+'  '+fmt(row[key]));
+      if (Number.isFinite(row[key])) element(shape,'circle',{cx:xx,cy:b.y(row[key]),r:3.2,fill:'var(--'+key+')',stroke:'#282238','stroke-width':1});
+    }
+    const description=parts.join('\n');
+    tip.textContent=description;
+    tip.hidden=false;
+    tip.style.left=Math.max(2,Math.min(b.w-tip.offsetWidth-2,xx+9))+'px';
+    tip.style.top='4px';
+    if (readAloud) get('chart-reading').textContent=parts.join('. ');
+  }
+
+  function pick(event) {
+    const b = chartBounds;
+    if (!b?.visible.length) return;
+    const x = event.clientX-get('chart').getBoundingClientRect().left;
+    selected = Math.max(b.first,Math.min(b.end-1,Math.floor(b.first+(x-b.left)/(b.w-b.left-b.right)*(b.end-b.first))));
+    drawSelection();
+  }
+
+  get('plot').addEventListener('pointermove',event=>{pointerInside=true;pick(event)});
+  get('plot').addEventListener('pointerdown',pick);
+  get('plot').addEventListener('pointerleave',()=>{pointerInside=false;selected=null;drawSelection()});
+  get('chart').addEventListener('blur',()=>{if(!pointerInside){selected=null;drawSelection()}});
+  get('chart').addEventListener('keydown',event=>{
+    const items=chartBounds?.visible;
+    if (!items?.length) return;
+    let index=items.findIndex(row=>row.second===selected);
+    if (event.key==='Escape') {selected=null;drawSelection(true);return;}
+    if (event.key==='Home') index=0;
+    else if(event.key==='End') index=items.length-1;
+    else if(event.key==='ArrowLeft') index=index<0?items.length-1:Math.max(0,index-1);
+    else if(event.key==='ArrowRight') index=Math.min(items.length-1,index+1);
+    else return;
+    event.preventDefault();selected=items[index].second;drawSelection(true);
+  });
+  for (const button of document.querySelectorAll('[data-series]')) {
+    button.addEventListener('click',()=>{
+      const key=button.dataset.series;
+      if (enabled.has(key)) {
+        if (enabled.size === 1) return;
+        enabled.delete(key);
+      } else enabled.add(key);
+      button.setAttribute('aria-pressed',String(enabled.has(key)));
+      draw();
+    });
+  }
+  get('range').addEventListener('change',()=>{selected=null;draw()});
+  new ResizeObserver(draw).observe(get('plot'));
+
+  let readSequence=0;
+  async function refresh() {
+    const sequence=++readSequence;
+    try {
+      const response=await fetch('/api/state',{cache:'no-store',signal:AbortSignal.timeout(5000)});
+      if (!response.ok) throw Error('HTTP '+response.status);
+      const data=await response.json();
+      if (!data || !Object.hasOwn(states,data.status)) throw Error('Unexpected collector status');
+      if (sequence!==readSequence) return;
+      state=data;connected=true;
+    } catch {
+      if (sequence!==readSequence) return;
+      connected=false;
+    }
+    renderState();
+  }
+
+  async function poll() {
+    await refresh();
+    setTimeout(poll,1000);
+  }
+
+  function confirmation(action) {
+    if (sending || !connected) return;
+    showNote('action-error','');
+    pendingAction=action;
+    const start=action==='start', data=collectedConfig();
+    get('confirm-title').textContent=start?'Запустить реальный тест k6?':'Остановить этот прогон?';
+    get('confirm-text').textContent=start
+      ? 'Студентов — '+fmt(data.students)+', факультетов — '+fmt(data.faculties)+'. На вход и выбор предметов отводится до '+fmt(data.durationMinutes)+' мин. k6 выполнит входы и регистрации на локальном стенде.'
+      : 'k6 завершит нагрузку. Уже полученные измерения останутся в результатах прогона.';
+    get('accept').textContent=start?'Запустить k6':'Остановить';
+    get('accept').className=start?'primary':'stop';
+    get('confirm').showModal();
+  }
+  form.addEventListener('input',constraints);
+  form.addEventListener('submit',event=>{event.preventDefault();if(form.reportValidity()&&!active.has(state.status))confirmation('start')});
+  get('stop').addEventListener('click',()=>confirmation('stop'));
+  get('cancel').addEventListener('click',()=>get('confirm').close());
+  get('accept').addEventListener('click',async()=>{
+    const action=pendingAction;
+    if (!action || sending) return;
+    pendingAction=null;get('confirm').close();sending=true;manageButtons();
+    try {
+      const response=await fetch('/api/'+action,{method:'POST',cache:'no-store',
+        headers:{'Content-Type':'application/json','X-SDU-Live':'1'},body:JSON.stringify(action==='start'?collectedConfig():{}),
+        signal:AbortSignal.timeout(20000)});
+      if (!response.ok) {
+        const error=await response.json().catch(()=>null);
+        throw Error(error?.error || error?.message || 'HTTP '+response.status);
+      }
+    } catch (error) {
+      showNote('action-error','Ответ на команду · '+error.message);
+    } finally {
+      await refresh();sending=false;manageButtons();
+    }
+  });
+  constraints();
+  poll();
+})();
+</script>
+</body>
+</html>

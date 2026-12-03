@@ -18,7 +18,7 @@ from bench_config import Case
 from benchmark_worker import warmup_gate
 from bench_evidence import phase_metrics, read_samples, resource_summary
 from benchmark import receive_worker_result, WORKER_RESULT_CHUNK, MAX_WORKER_RESULT
-from memory_load_evidence import drain, sql_gate, measurement_gate, projection_stability
+from memory_load_evidence import batch_measurements, capture_backend_samples, drain, sql_gate, measurement_gate, projection_stability, metric_values, require_dropped_count
 import mixed_evidence
 import resource_topology
 from evidence_transport import wait_for_worker, read_worker_artifact, read_worker_manifest, retry_read
@@ -39,6 +39,21 @@ RABBIT_IMAGE = "rabbitmq:4.4.0@sha256:485319d42170eab53d8a030e1cc49d95e41f5d3254
 CPU, MIB, SECONDS = 16, 17408, 1440
 GEN_CPU, GEN_MIB, GEN_SECONDS = 4, 4096, 750
 CAP = Decimal("2.50")
+MAX_BATCH_SIZE = 16
+
+
+def projector_configuration(batch_size):
+    if type(batch_size) is not int or not 1 <= batch_size <= MAX_BATCH_SIZE:
+        raise ValueError("Projector batch size must be between 1 and 16")
+    return {'PORTAL_WRITE_BEHIND_PROJECTOR_MODE': 'sql', 'PORTAL_WRITE_BEHIND_PROJECTOR_BATCH_SIZE': str(batch_size)}
+
+
+def verify_projector(text, batch_size):
+    observed = metric_values(text)
+    if observed.get('portal_memory_ready') != 1 or observed.get('portal_memory_projector_sql') != 1:
+        raise RuntimeError('SQL projector is not ready')
+    if observed.get('portal_memory_projector_batch_size') != batch_size:
+        raise RuntimeError('Live projector batch size does not match the experiment')
 
 
 def cost_plan(rates):
@@ -68,8 +83,28 @@ def certificate(host):
         return tuple((path/name).read_text() for name in ('ca.crt','server.crt','server.key'))
 
 
-def run(cost, available):
+def run(cost, available, batch_size, selection=None):
+    projector_env = projector_configuration(batch_size)
+    if selection:
+        from student_selection_benchmark import selection_spec, check_previous, finish_selection, selection_identity, attach_database_samples
+        from student_fixture import verify_fixture
+        spec = selection_spec(*selection)
+        identity = selection_identity()
+        previous = check_previous(RUNS, spec, identity)
+    else:
+        spec = None
+    campus = bool(spec and spec['profile']=='campus-opening')
+    sandbox_timeout=SECONDS
+    generator_timeout = 1080 if spec else GEN_SECONDS
+    generator_mib = 8192 if spec and spec['profile'] in ('population-5s','campus-opening') else GEN_MIB
+    if campus:
+        from student_selection_benchmark import CAMPUS_SANDBOX_SECONDS, CAMPUS_GENERATOR_SECONDS
+        sandbox_timeout, generator_timeout=CAMPUS_SANDBOX_SECONDS,CAMPUS_GENERATOR_SECONDS
+        from campus_fixture import verify_fixture
     assets_valid()
+    stamp = {'source_sha256': sha(HERE/'gateway.go'), 'binary_sha256': sha(ASSETS/'gateway')}
+    if not (ASSETS/'gateway-source.json').exists() or json.loads((ASSETS/'gateway-source.json').read_text()) != stamp:
+        raise RuntimeError('Rebuild the benchmark gateway with prepare.py before requesting resources')
     RUNS.mkdir(parents=True, exist_ok=True)
     run_id = 'modal-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + secrets.token_hex(3)
     directory = RUNS / run_id
@@ -90,7 +125,8 @@ def run(cost, available):
     base = modal.Image.from_registry(PG_IMAGE).run_commands(
         "timeout 180s sh -ec 'apt-get update && apt-get install -y --no-install-recommends python3 redis-server openssl && rm -rf /var/lib/apt/lists/*'")
     backend, generator = images(base)
-    backend = backend.add_local_file(HERE/'bench-seed.sql', '/opt/sdu/bench-seed.sql')
+    fixture='campus_fixture.sql' if campus else 'student_fixture.sql' if spec else 'bench-seed.sql'
+    backend = backend.add_local_file(HERE/fixture,'/opt/sdu/bench-seed.sql')
     backend = backend.add_local_file(HERE/'sample-sandbox.sh', '/opt/sdu/sample-sandbox.sh')
     for source, target in [('benchmark_worker.py','benchmark_worker.py'), ('bench_config.py','bench_config.py'),
                            ('bench_evidence.py','bench_evidence.py'), ('mixed_recovery.py','mixed_recovery.py'), ('memory_recovery.py','memory_recovery.py'),
@@ -100,13 +136,19 @@ def run(cost, available):
         backend = backend.add_local_file(HERE/name, '/opt/sdu/'+target)
     backend = backend.add_local_file(ASSETS/'haproxy-linux-amd64','/opt/sdu/haproxy')
     generator = generator.add_local_file(HERE/'memory_worker.py','/opt/sdu/memory_worker.py').add_local_file(HERE/'memory-smoke.js','/opt/sdu/memory-smoke.js')
+    if spec:
+        for name in ('student_selection_worker.py','student_selection.js'):
+            generator = generator.add_local_file(HERE/name, '/opt/sdu/'+name)
+    if campus:
+        for name in ('campus_opening_worker.py','campus_opening.js'):
+            generator=generator.add_local_file(HERE/name,'/opt/sdu/'+name)
     database_image = split_topology.image(base, baked=True)
     rabbit_image = modal.Image.from_registry(RABBIT_IMAGE).add_local_file(HERE/'start-rabbit.sh','/opt/sdu/start-rabbit.sh',copy=True)
     app = modal.App('sdu-memory-rabbit-load', tags={'sdu_run':run_id}, include_source=False)
     volume_name = 'sdu-evidence-' + run_id
     evidence_volume = modal.Volume.from_name(volume_name, create_if_missing=True, version=2)
     @app.function(image=generator, secrets=[worker_secret], region=REGION, routing_region=REGION,
-                  cpu=(GEN_CPU,GEN_CPU), memory=(GEN_MIB,GEN_MIB), timeout=GEN_SECONDS, startup_timeout=45,
+                  cpu=(GEN_CPU,GEN_CPU), memory=(generator_mib,generator_mib), timeout=generator_timeout, startup_timeout=45,
                   min_containers=0,max_containers=1,buffer_containers=0,scaledown_window=5,retries=0,
                   restrict_modal_access=True,single_use_containers=True,serialized=True,include_source=False,volumes={"/sdu-evidence":evidence_volume})
     def generate(origin, phase, actors, recovery_ledger=None):
@@ -116,6 +158,14 @@ def run(cost, available):
         from pathlib import Path
         from evidence_transport import checkpoint_worker
         def workload():
+            if selection:
+                if phase != 'measure' or actors is not None or recovery_ledger is not None:
+                    raise ValueError('Only one student-selection invocation is authorized')
+                if selection[0]=='campus-opening':
+                    from campus_opening_worker import run_campus as run_selection
+                else:
+                    from student_selection_worker import run_selection
+                return pickle.dumps(run_selection(origin, *selection), protocol=pickle.HIGHEST_PROTOCOL)
             if phase in ('warmup-recovery','measure-recovery'):
                 import os, gzip, json
                 from memory_recovery import recover_memory, recovery_opener
@@ -131,20 +181,43 @@ def run(cost, available):
             spread_start=True, ramp_seconds=60, prefill_pool=True, reconcile=True, ramp_start_vus=1,
             resource_profile='a', private_db_sidecar=True, http_experiment='direct', session_storage='redis',
             sidecar_cpu_cores=16, jvm_threads='platform', hardware='ha-one', tomcat_threads=80,
-            single_phase=phase, prepared_actors=actors, defer_recovery=True)
+            single_phase=phase, prepared_actors=actors, defer_recovery=True, report_dropped_iterations=True)
             return pickle.dumps(outcome, protocol=pickle.HIGHEST_PROTOCOL)
         directory = Path('/sdu-evidence') / phase
         directory.mkdir(exist_ok=True)
         manifest = checkpoint_worker(evidence_volume,directory,workload)
         return manifest
     report = dict(version=2,kind='memory-rabbit-load',id=run_id,status='running',stage='creating-app',started_at=now(),
-        experiment='ordered-sql-projector-v1',region=REGION,vus=2500,evidence_volume_name=volume_name,cost=cost,available_credit_reported_usd=float(available),cleanup=None,metrics=None,
+        experiment='ordered-sql-projector-v1' if batch_size == 1 else 'ordered-sql-projector-batch-v1',region=REGION,vus=2500,evidence_volume_name=volume_name,cost=cost,available_credit_reported_usd=float(available),cleanup=None,metrics=None,
         workload=CASE.report(),
         memory_journal=dict(authority='rabbitmq-confirmed',projection='postgresql-async',single_owner=True,
-                            broker_replicas=1,storage='ephemeral',host_loss_tolerant=False,confirmed=None,projected=None,reconciled=None, max_pending=10000,max_decisions=1000000,projector='sql',recovery='drain-first-resumable-v1'),
-        resources=dict(sandbox_cpu_limit_cores=CPU,sandbox_memory_limit_mib=MIB,generator_cpu_limit_cores=GEN_CPU,generator_memory_limit_mib=GEN_MIB),
-        artifact=dict(jar_sha256=sha(JAR),postgres_image=PG_IMAGE,rabbitmq_image=RABBIT_IMAGE),
+                            broker_replicas=1,storage='ephemeral',host_loss_tolerant=False,confirmed=None,projected=None,reconciled=None, max_pending=10000,max_decisions=1000000,projector='sql',batch_size=batch_size,recovery='drain-first-resumable-v1'),
+        resources=dict(sandbox_cpu_limit_cores=CPU,sandbox_memory_limit_mib=MIB,generator_cpu_limit_cores=GEN_CPU,generator_memory_limit_mib=generator_mib),
+        artifact=dict(jar_sha256=sha(JAR),gateway_sha256=stamp['binary_sha256'],postgres_image=PG_IMAGE,rabbitmq_image=RABBIT_IMAGE),
+        runner_source_hashes={name:sha(HERE/name) for name in ('memory_load_benchmark.py','memory_load_evidence.py','memory_recovery.py','mixed_recovery.py','evidence_transport.py','benchmark_worker.py','start-sandbox.sh','start-memory-backend.sh','cloud-benchmark.js')},
         architecture=dict(phase=9,database_path='direct',backend_instances=1,database_instances=1,load_balancer='HAProxy',resource_profile='private-sidecar'))
+    if spec:
+        report.update(kind='student-selection',experiment='student-selection-v1',vus=spec['total_vus'],
+                      selection=spec,qualification_identity=identity,prerequisite_runs=previous)
+        report['workload'].update(profile=spec['profile'],vus=spec['total_vus'],fixture='student-selection-v1',
+            fixture_students=8000,steady_seconds=spec['measurement_seconds'],pace_seconds=spec['pace_seconds'],ramp_seconds=0,ramp_elapsed=0,
+            warmup_seconds=0,warmup_vus=0,executor='student-selection',gateway_request_limit=spec['request_limit'],
+            gateway_response_limit_mib=spec['response_mib'],arrival_rate=None)
+        report['runner_source_hashes'].update(identity['files'])
+        if spec['profile']=='population-5s':
+            report['runner_source_hashes'].update({name:sha(HERE/name) for name in (
+                'selection_gateway_overlap.py','private_db.py')})
+        if campus:
+            report['experiment']='campus-opening-v1'
+            report['workload'].update(fixture='campus-opening-v1',fixture_sections=1440,section_capacity=30,
+                opening_seconds=600,registration_seconds=300,fixture_mixed_seats=None,total_section_capacity=43200,
+                warmup_profile=None,ramp_start_vus=None,minimum_iteration_seconds=None,iterations_per_vu=1,
+                session_preparation_limit_seconds=300)
+            report['resources'].update(sandbox_timeout_seconds=sandbox_timeout,generator_timeout_seconds=generator_timeout)
+            report['runner_source_hashes'].update({name:sha(HERE/name) for name in (
+                'campus_opening.js','campus_opening_worker.py','campus_fixture.sql','campus_fixture.py',
+                'campus_gateway_diagnostics.py','private_db.py')})
+        report['memory_journal']['recovery']='preserve-intended-enrollments'
     path = directory/'report.json'
     save_json(path,report)
     sandbox = database = broker = None
@@ -157,15 +230,19 @@ def run(cost, available):
                 built_rabbit = rabbit_image.build(app)
                 sandbox = modal.Sandbox.create('bash','-c',
                     'for ((i=0;i<120;i++)); do [[ ! -f /tmp/sdu-memory-sidecars-ready ]] || exec bash /opt/sdu/start.sh; sleep 1; done; exit 1',
-                    app=app,image=backend,secrets=[app_secret],region=REGION,cpu=(CPU,CPU),memory=(MIB,MIB),timeout=SECONDS,
+                    app=app,image=backend,secrets=[app_secret],region=REGION,cpu=(CPU,CPU),memory=(MIB,MIB),timeout=sandbox_timeout,
                     encrypted_ports=[8080],volumes={},tags={'sdu_run':run_id},env={
                         'SDU_DB_PRIVATE_SIDECAR':'1','PORTAL_SESSION_STORE':'redis','SDU_BACKEND_INSTANCES':'1','SDU_BACKEND_HEAP_BUDGET':'4096',
                         'SDU_BENCHMARK':'1','SDU_BENCH_STUDENTS':'5000','SDU_BENCH_SECTION_CAPACITY':'252',
                         'SDU_BENCH_POOL':'24','SDU_BENCH_PREFILL_POOL':'1','SDU_MIXED_DIAGNOSTICS':'1',
                         'SDU_BENCH_REQUEST_LIMIT':str(CASE.request_limit),'SDU_BENCH_RESPONSE_MIB':str(CASE.response_mib),
-                        'PORTAL_WRITE_BEHIND_MAX_DECISIONS':'1000000','PORTAL_WRITE_BEHIND_PROJECTOR_MODE':'sql',
+                        'PORTAL_WRITE_BEHIND_MAX_DECISIONS':'1000000',**projector_env,
                         'PORTAL_WRITE_BEHIND_ENABLED':'true','PORTAL_WRITE_BEHIND_SYNTHETIC_ONLY':'true','PORTAL_WRITE_BEHIND_HOST':'broker',
-                        'PORTAL_WRITE_BEHIND_MAX_RUNTIME_SECONDS':'1350'})
+                        'PORTAL_WRITE_BEHIND_MAX_RUNTIME_SECONDS':'1740' if campus else '1350',
+                        **({'SDU_STUDENT_SELECTION':'1','SDU_BENCH_STUDENTS':'8000','SDU_BENCH_SECTION_CAPACITY':'30' if campus else '125',
+                            'SDU_CAMPUS_OPENING':'1' if campus else '0',
+                            'SDU_BENCH_REQUEST_LIMIT':str(spec['request_limit']),
+                            'SDU_BENCH_RESPONSE_MIB':str(spec['response_mib'])} if spec else {})})
                 report['sandbox_id'] = sandbox.object_id
                 database = private_db.create(sandbox,built_db,database_secret)
                 broker = sandbox._experimental_sidecars.create('bash','-c','exec bash /opt/sdu/start-rabbit.sh >/tmp/sdu-rabbit-startup.log 2>&1',name='broker',
@@ -193,22 +270,29 @@ printf verified
                 origin = validate_origin(sandbox.tunnels(timeout=15)[8080].url)
                 redactions.append(origin)
                 if set(sandbox.tunnels()) != {8080}: raise RuntimeError('Unexpected published port')
-                report['fixture'] = private_db.verify_fixture(database, database_secret, CASE)
+                report['fixture'] = verify_fixture(database,database_secret) if spec else private_db.verify_fixture(database, database_secret, CASE)
                 report['resources']['quotas_before_load'] = {name:resource_topology.quota(host)
                     for name,host in (('app',sandbox),('postgres',database),('rabbit',broker))}
-                private_db.verify_quotas(report['resources']['quotas_before_load'],
-                    {name:(CPU,MIB) for name in ('app','postgres','rabbit')})
+                if spec and spec['profile'] in ('population-5s','campus-opening'):
+                    report['resources']['verified_sandbox_limits'] = private_db.verify_shared_sandbox_quotas(
+                        sandbox, {'postgres':database,'rabbit':broker},report['resources']['quotas_before_load'],CPU,MIB)
+                else:
+                    private_db.verify_quotas(report['resources']['quotas_before_load'],
+                        {name:(CPU,MIB) for name in ('app','postgres','rabbit')})
                 code,_,_=execute(sandbox,'test','-f','/tmp/sdu-cloud/samples.tsv')
                 if code: raise RuntimeError('Supervised resource sampler did not start')
-                from memory_load_evidence import metric_values
                 code,prom,_=execute(sandbox,'/tmp/sdu-cloud/gateway','metrics')
-                if code or metric_values(prom).get('portal_memory_projector_sql') != 1:
-                    raise RuntimeError('SQL projector mode did not activate')
+                if code: raise RuntimeError('Cannot verify live projector configuration')
+                verify_projector(prom, batch_size)
+                report['memory_journal']['batch_size_verified'] = True
                 ledgers, actors, outcomes = [], None, {}
                 watch = dict(snapshots=0, missed_snapshots=0, stop_reason=None)
                 report['invariant_watch'] = watch
                 with private_db.invariant_watch(database, sandbox, database_secret, watch):
-                    for phase in ('warmup', 'measure'):
+                    if spec:
+                        finish_selection(report,directory,generate,origin,evidence_volume,database,
+                                         database_secret,sandbox,broker,generator_timeout)
+                    for phase in (() if spec else ('warmup', 'measure')):
                         report['stage'] = phase; save_json(path, report)
                         print(json.dumps({'id':run_id,'stage':phase}), flush=True)
                         invocation = generate.spawn(origin, phase, actors)
@@ -269,6 +353,7 @@ printf verified
                         metrics = phase_metrics(payload,duration,offset)
                         report['warmup_metrics' if phase=='warmup' else 'metrics'] = metrics
                         http = warmup_gate(CASE,payload) if phase=='warmup' else measurement_gate(CASE,payload)
+                        require_dropped_count(http, metrics)
                         queue = drain(sandbox,broker)
                         checks, evidence = sql_gate(database,database_secret,ledgers,directory,phase,queue)
                         report['sql_invariants_passed'] = checks['passed']
@@ -277,17 +362,19 @@ printf verified
                             observed={'active':checks['counts']['active']},expected={'active':0}))
                         report['memory_journal'].update(confirmed=queue['counters'].get('portal_memory_confirmed_total'),
                             projected=checks['counts']['durable'],reconciled=checks['reconciliation']['inconsistent']==0 and checks['reconciliation']['unobserved_durable']==0 and queue['passed'],active_final=checks['counts']['active'])
-                        code,samples,_ = execute(sandbox,'cat','/tmp/sdu-cloud/samples.tsv',timeout=15)
-                        if code:
-                            report['metrics_collection_error']='No Data'
+                        try:
+                            samples=capture_backend_samples(sandbox,directory,metrics.get('scenario_started_ms'))
+                        except Exception as error:
+                            report[phase+'_sample_export_error']=type(error).__name__
                             samples=''
-                        (directory/'samples.tsv').write_text(samples)
                         report[phase+'_resources'] = resource_summary(read_samples(samples),metrics)
                         stability = projection_stability(samples,metrics)
                         report[phase+'_projection'] = stability
+                        report[phase+'_projector_batches'] = batch_measurements(samples,metrics)
                         report['resource_window'] = phase
                         report[phase+'_gate'] = dict(http=http,sql=checks['passed'],projection=stability,
-                            passed=http['passed'] and checks['passed'] and not watch['stop_reason']
+                            passed=http['passed'] and pre_recovery['passed'] and checks['passed']
+                            and watch['snapshots'] > 0 and watch['missed_snapshots'] == 0 and not watch['stop_reason']
                             and stability['passed'])
                         report['business_results'] = mixed_evidence.business_results(evidence,report.get('warmup_metrics',{}),report.get('metrics') or {})
                         report['operation_reconciliation'] = evidence['summary']
@@ -300,8 +387,9 @@ printf verified
             finally:
                 if sandbox:
                     try:
-                        code,text,_=execute(sandbox,'cat','/tmp/sdu-cloud/samples.tsv',timeout=10)
-                        if code==0: (directory/'samples.tsv').write_text(text)
+                        capture_backend_samples(sandbox,directory)
+                    except Exception as error: report['final_sample_export_error']=type(error).__name__
+                    try:
                         code,text,_=execute(sandbox,'/tmp/sdu-cloud/gateway','metrics')
                         if code==0: (directory/'metrics.prom').write_text(text)
                     except Exception as error: report['metrics_collection_error']=type(error).__name__
@@ -318,9 +406,12 @@ printf verified
                         if status==0:
                             blob=split_topology.read_binary_export(database,'/tmp/sdu-cloud/pg-samples.tsv.gz',size,limit_mib=16,label='PostgreSQL samples')
                             (directory/'postgres-samples.tsv.gz').write_bytes(blob)
+                            if spec:
+                                attach_database_samples(report,directory)
                     except Exception as error: report['pg_evidence_error']=type(error).__name__
                 if sandbox:
-                    report['resources'].update(collect_logs(sandbox,directory,redactions))
+                    try: report['resources'].update(collect_logs(sandbox,directory,redactions))
+                    except Exception as error: report['log_collection_error']=type(error).__name__
                     for target,name,remote in ((broker,'rabbit.log','/tmp/sdu-rabbit-startup.log'),(database,'postgres.log','/tmp/sdu-cloud/pg/server.log')):
                         if target:
                             try:
@@ -351,10 +442,11 @@ printf verified
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--available-credit-usd',type=Decimal,required=True)
+    parser.add_argument('--available-credit-usd',type=Decimal,help='Confirmed current workspace credit; required for execution only')
+    parser.add_argument('--projector-batch-size',type=int,choices=range(1, MAX_BATCH_SIZE+1),default=1)
     parser.add_argument('--execute',action='store_true')
     args=parser.parse_args()
-    if not args.available_credit_usd.is_finite() or args.available_credit_usd < CAP:
+    if args.execute and (args.available_credit_usd is None or not args.available_credit_usd.is_finite() or args.available_credit_usd < CAP):
         parser.error('At least USD 2.50 confirmed available credits required')
     import signal
     def interrupt(_signal, _frame): raise KeyboardInterrupt()
@@ -362,12 +454,13 @@ def main():
     rates=modal.Workspace.from_context().billing.rates()
     cost=cost_plan(rates)
     if not args.execute:
-        print(json.dumps({'plan':cost,'resources':{'cpu':CPU,'mib':MIB,'timeout':SECONDS,'k6_vus':2500},'launch':False},indent=2));return
+        print(json.dumps({'plan':cost,'resources':{'cpu':CPU,'mib':MIB,'timeout':SECONDS,'k6_vus':2500},
+                          'projector_batch_size':args.projector_batch_size,'min_confirmed_credit_usd':float(CAP),'launch':False},indent=2));return
     RUNS.mkdir(parents=True,exist_ok=True)
     with (RUNS/'.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         if any(row.get('state') != 'stopped' for row in cli_json('app','list')) or cli_json('container','list'):
             raise RuntimeError('Modal environment must be idle')
-        if not run(cost,args.available_credit_usd): raise SystemExit(1)
+        if not run(cost,args.available_credit_usd,args.projector_batch_size): raise SystemExit(1)
 
 if __name__=='__main__': main()

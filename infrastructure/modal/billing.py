@@ -21,7 +21,7 @@ def attributed(rows, report):
         if not isinstance(tags, dict) or tags.get("sdu_run") != report["id"]:
             continue
         app_id = row.get("object_id", "")
-        description = "sdu-memory-rabbit-load" if report.get("kind") == "memory-rabbit-load" else "sdu-memory-rabbit-smoke" if report.get("kind") == "memory-rabbit" else "sdu-phase8c-benchmark" if report.get("kind") == "phase8c" else "sdu-phase8b-smoke"
+        description = "sdu-memory-rabbit-load" if report.get("kind") in ("memory-rabbit-load", "student-selection") else "sdu-memory-rabbit-smoke" if report.get("kind") == "memory-rabbit" else "sdu-phase8c-benchmark" if report.get("kind") == "phase8c" else "sdu-phase8b-smoke"
         if row.get("description") != description or not app_id.startswith("ap-"):
             return None
         if report.get("app_id") and app_id != report["app_id"]:

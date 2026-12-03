@@ -50,6 +50,36 @@ func permitted(method, path, query string) bool {
 
 var benchmarkEnroll = regexp.MustCompile(`^/api/v1/sections/90000000-0000-4000-8000-0000000000(0[1-9]|1[0-9]|20)/enrollments$`)
 
+const selectionSuffix = `000000000(00[1-9]|0[1-9][0-9]|1[0-8][0-9]|19[0-2])`
+
+var selectionCourse = regexp.MustCompile(`^/api/v1/courses/94000000-0000-4000-8000-` + selectionSuffix + `/sections$`)
+var selectionEnroll = regexp.MustCompile(`^/api/v1/sections/92000000-0000-4000-8000-` + selectionSuffix + `/enrollments$`)
+
+func selectionPermitted(method, path, query string) bool {
+	return method == http.MethodGet && query == termQuery && selectionCourse.MatchString(path) ||
+		method == http.MethodPost && query == "" && (selectionEnroll.MatchString(path) ||
+			path == "/api/v1/sections/93000000-0000-4000-8000-000000000001/enrollments")
+}
+
+var campusCourse = regexp.MustCompile(`^/api/v1/courses/94000000-0000-4000-8000-000000000([0-9]{3})/sections$`)
+var campusSection = regexp.MustCompile(`^/api/v1/sections/92000000-0000-4000-8000-00000000([0-9]{4})/enrollments$`)
+
+func campusPermitted(method, path, query string) bool {
+	var match []string
+	limit := 0
+	switch {
+	case method == http.MethodGet && query == termQuery:
+		match, limit = campusCourse.FindStringSubmatch(path), 120
+	case method == http.MethodPost && query == "":
+		match, limit = campusSection.FindStringSubmatch(path), 1440
+	}
+	if len(match) != 2 {
+		return false
+	}
+	n, err := strconv.Atoi(match[1])
+	return err == nil && n >= 1 && n <= limit
+}
+
 const requestLimit = 80000
 const responseLimit = 65536
 const payloadLimit = 256 * 1024 * 1024
@@ -152,6 +182,8 @@ func (t *observedTransport) logCounts() {
 }
 
 func upstreamProxy(key string, benchmark bool, backend *url.URL, maxRequests, maxPayload int64, transport http.RoundTripper, upstreamKey string) http.Handler {
+	selection := benchmark && os.Getenv("SDU_STUDENT_SELECTION") == "1"
+	campus := selection && os.Getenv("SDU_CAMPUS_OPENING") == "1"
 	var requests, payload atomic.Int64
 	proxy := &httputil.ReverseProxy{
 		Transport: transport,
@@ -203,6 +235,11 @@ func upstreamProxy(key string, benchmark bool, backend *url.URL, maxRequests, ma
 			return
 		}
 		allowed := permitted(r.Method, r.URL.Path, r.URL.RawQuery)
+		if campus && campusPermitted(r.Method, r.URL.Path, r.URL.RawQuery) {
+			allowed = true
+		} else if selection && !campus && selectionPermitted(r.Method, r.URL.Path, r.URL.RawQuery) {
+			allowed = true
+		}
 		if benchmark && r.Method == http.MethodPost && r.URL.RawQuery == "" {
 			allowed = allowed || benchmarkEnroll.MatchString(r.URL.Path)
 		}
@@ -235,23 +272,30 @@ func budgetRejected(w http.ResponseWriter) {
 
 var metricsAllowlist = map[string]bool{
 	"portal_memory_http_active": true, "portal_memory_projector_sql": true,
-	"portal_memory_pending": true,
-	"portal_memory_ready": true,
-	"portal_memory_projected_total": true,
-	"portal_memory_confirmed_total": true,
-	"portal_memory_projection_failures_total": true,
-	"portal_memory_confirm_seconds_count": true,
-	"portal_memory_confirm_seconds_sum": true,
-	"portal_memory_confirm_seconds_max": true,
-	"portal_memory_projection_seconds_count": true,
-	"portal_memory_projection_seconds_sum": true,
-	"portal_memory_projection_seconds_max": true,
-	"portal_memory_lock_wait_seconds_count": true,
-	"portal_memory_lock_wait_seconds_sum": true,
-	"portal_memory_lock_wait_seconds_max": true,
-	"portal_memory_lock_hold_seconds_count": true,
-	"portal_memory_lock_hold_seconds_sum": true,
-	"portal_memory_lock_hold_seconds_max": true,
+	"portal_memory_projector_batch_size":           true,
+	"portal_memory_projection_batch_seconds_count": true,
+	"portal_memory_projection_batch_seconds_sum":   true,
+	"portal_memory_projection_batch_seconds_max":   true,
+	"portal_memory_projection_cycle_seconds_count": true,
+	"portal_memory_projection_cycle_seconds_sum":   true,
+	"portal_memory_projection_cycle_seconds_max":   true,
+	"portal_memory_pending":                        true,
+	"portal_memory_ready":                          true,
+	"portal_memory_projected_total":                true,
+	"portal_memory_confirmed_total":                true,
+	"portal_memory_projection_failures_total":      true,
+	"portal_memory_confirm_seconds_count":          true,
+	"portal_memory_confirm_seconds_sum":            true,
+	"portal_memory_confirm_seconds_max":            true,
+	"portal_memory_projection_seconds_count":       true,
+	"portal_memory_projection_seconds_sum":         true,
+	"portal_memory_projection_seconds_max":         true,
+	"portal_memory_lock_wait_seconds_count":        true,
+	"portal_memory_lock_wait_seconds_sum":          true,
+	"portal_memory_lock_wait_seconds_max":          true,
+	"portal_memory_lock_hold_seconds_count":        true,
+	"portal_memory_lock_hold_seconds_sum":          true,
+	"portal_memory_lock_hold_seconds_max":          true,
 
 	"session_jdbc_seconds_count": true, "session_jdbc_seconds_sum": true,
 	"session_redis_seconds_count": true, "session_redis_seconds_sum": true, "session_redis_seconds_bucket": true,

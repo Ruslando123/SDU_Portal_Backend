@@ -1,0 +1,38 @@
+<main id="seat-explorer" class="wrap seat-lab" hidden>
+  <header class="sm-heading">
+    <div><h1>Карта мест</h1><p id="seat-intro"></p></div>
+    <div class="sm-modes" role="group" aria-label="Сценарий нагрузочного теста">
+      <button id="seat-mode-hot" type="button" aria-pressed="true">Популярная секция</button>
+      <button id="seat-mode-campus" type="button" aria-pressed="false">Учебные группы</button>
+    </div>
+  </header>
+  <div id="seat-filters" class="sm-filters" hidden>
+    <label>Факультет<select id="seat-faculty"></select></label><label>Курс<select id="seat-year"></select></label>
+    <label>Предмет<select id="seat-subject"></select></label><label>Практическая группа<select id="seat-group"></select></label>
+  </div>
+  <div class="sm-board">
+    <section class="sm-room" aria-labelledby="seat-section-name">
+      <div class="sm-room-top"><span class="sm-label">Занятые места</span><span class="sm-live"><i></i><span id="seat-demo-state">Пауза</span></span></div>
+      <div class="sm-room-title"><h2 id="seat-section-name">Популярная секция</h2><span class="sm-count"><b id="seat-occupied">—</b><span> / <span id="seat-capacity">—</span></span></span></div>
+      <div id="seat-seat-grid" class="sm-grid" role="group" aria-label="Места в порядке получения подтверждений"></div>
+      <div class="sm-legend"><span><i class="taken"></i>Занято</span><span><i></i>Свободно</span></div>
+      <div id="seat-inspection" class="sm-inspect" aria-live="polite"></div>
+    </section>
+    <section class="sm-demand" aria-label="Заявки к выбранному моменту"><div class="sm-demand-head"><span class="sm-label">На выбранный момент</span><span class="sm-clock" id="seat-clock">—</span></div>
+      <dl class="sm-tallies"><div><dt>Заявки на секцию</dt><dd id="seat-sent">—</dd></div><div><dt>Ожидают ответа</dt><dd id="seat-pending">—</dd></div><div><dt>Получили ответ «Мест нет»</dt><dd id="seat-denials">—</dd></div><div><dt>Зачисления в другие секции</dt><dd id="seat-other">—</dd></div></dl>
+      <progress id="seat-seat-progress" max="100" value="0" aria-label="Заполненность выбранной секции"></progress>
+      <p class="sm-caption">Ячейки заполняются в порядке получения ответов клиентом k6. При совпадении времени порядок внутри миллисекунды условен.</p>
+    </section>
+  </div>
+  <section class="sm-transport" aria-labelledby="seat-transport-title"><div class="sm-track-head"><div><span class="sm-label">Воспроизведение</span><h2 id="seat-transport-title">Шкала заявок</h2></div><span class="sm-clock" id="seat-scope-tag"></span></div>
+    <div class="sm-traffic-legend"><span>Заявки</span><span>Ответы</span></div>
+    <svg class="sm-activity" id="seat-activity" role="img" aria-label="Число отправленных заявок и полученных ответов за интервал"></svg>
+    <p id="seat-activity-hint" class="sm-traffic-info"></p>
+    <div class="sm-scrubber"><input id="seat-timeline" type="range" min="0" max="5000" step="1" value="0" aria-label="Момент регистрации"><span class="sm-clock" id="seat-clock-end"></span></div>
+    <div class="sm-actionbar"><div class="sm-buttons"><button type="button" id="seat-play" class="sm-play"><span class="sm-play-icon" aria-hidden="true"></span><span id="seat-play-text">Смотреть</span></button><button type="button" id="seat-reset" class="sm-control">Сначала</button><label class="sm-speed"><span class="sr">Скорость воспроизведения</span><select id="seat-speed" aria-label="Скорость карты мест"></select></label></div><div id="seat-milestones" class="sm-moments" aria-label="Ключевые моменты"></div></div>
+  </section>
+  <div class="sm-drill"><section class="sm-log"><header class="sm-detail-heading"><div><span class="sm-label">Журнал</span><h2>Заявки студентов</h2></div><label><span class="sr">Фильтр журнала</span><select id="seat-log-filter"><option value="all">Все заявки</option><option value="success">Зачислены</option><option value="full">Мест нет</option><option value="pending">Ожидают ответа</option></select></label></header>
+      <div class="sm-table-wrap"><table><thead><tr><th scope="col">Студент</th><th scope="col">Запрос</th><th scope="col">Ответ</th><th scope="col">Результат</th></tr></thead><tbody id="seat-events"></tbody></table></div><div class="sm-pager"><span id="seat-log-summary"></span><div><button type="button" id="seat-newer" aria-label="Более новые заявки">← Новее</button><button type="button" id="seat-older" aria-label="Более ранние заявки">Ранее →</button></div></div>
+    </section><aside class="sm-aside"><section class="sm-search"><span class="sm-label">Поиск по участнику</span><h2>Путь студента</h2><form id="seat-lookup"><label for="seat-student-id">Номер студента в тесте</label><div><input type="number" id="seat-student-id" min="1" max="8000" required inputmode="numeric" placeholder="Например, 189"><button type="submit" class="sm-find">Найти</button></div></form><div id="seat-student-result" aria-live="polite"></div></section>
+    <details class="sm-proof"><summary>Проверка PostgreSQL</summary><p id="seat-sql-summary"></p><code id="seat-run-id"></code></details></aside></div>
+</main>

@@ -5,7 +5,7 @@ The SDU synthetic Student Portal and Performance Lab run locally with a Kotlin/S
 ## Clone the complete workspace
 
 ```sh
-git clone --recurse-submodules https://github.com/Ruslando123/SDU_Portal_Backend.git SDU_Portal
+git clone --branch codex/campus-registration-live --recurse-submodules https://github.com/Ruslando123/SDU_Portal_Backend.git SDU_Portal
 cd SDU_Portal
 ```
 
@@ -192,6 +192,7 @@ The local benchmark stack was stopped after measurement. Starting it again uses 
 
 - [Ordered RabbitMQ-to-PostgreSQL projection](docs/memory-rabbitmq-projector-optimization.md): optional SQL function, preserved atomicity and drain-first recovery.
 - [RAM/RabbitMQ 2,500-VU experiment](docs/memory-rabbitmq-load.md): strict HTTP, projection and SQL gates, limits and measured results.
+- [Student course selection](docs/student-selection.md): 8,000-account fixture, five-second pacing, persistent enrollments and isolated popular-section tests.
 - [RAM decisions and RabbitMQ experimental mode](docs/memory-rabbitmq-experiment.md): opt-in synthetic smoke, recovery semantics, cost limits and cleanup.
 
 - [Phase 6 measured report](docs/phase6-performance-report.md), [methodology](docs/load-testing-methodology.md), [bottleneck analysis](docs/bottleneck-analysis.md), [graphs](docs/phase6-assets/baseline.png)
@@ -220,3 +221,5 @@ Repositories: [Backend](https://github.com/Ruslando123/SDU_Portal_Backend) owns 
 ## Performance scope
 
 The Phase 6 report records only executed profiles and their limitations. The 5,000-active-user performance hypothesis remains unverified. See the [original verification](docs/autonomous-verification.md) for the 2,000-attempt HTTP hotspot, the [cloud scaling verification](docs/cloud-scaling-verification.md) for the earlier cloud ladder, and the [Phase 9 architecture comparison](docs/scaling/architecture-comparison.md) for the infrastructure experiments.
+
+The [live campus k6 console](docs/live-campus-k6.md) runs an operator-configured registration test against a temporary local backend and PostgreSQL. It displays HTTP request starts, portal entries and acknowledged enrollments per second. An [English B1 presentation script](docs/live-campus-defense-b1.md) is available for the project defense.

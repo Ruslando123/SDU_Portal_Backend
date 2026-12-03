@@ -1,5 +1,6 @@
 """Strict HTTP, broker and SQL gates for the isolated RAM/RabbitMQ load experiment."""
 import gzip
+import io
 import json
 import time
 from pathlib import Path
@@ -8,6 +9,40 @@ from bench_evidence import read_samples, phase_metrics
 from benchmark_worker import warmup_gate
 import mixed_evidence
 import split_topology
+
+
+def capture_backend_samples(sandbox, directory, since_ms=None):
+    source = '/tmp/sdu-cloud/samples.tsv'
+    remote = '/tmp/sdu-cloud/backend-sample-export.tsv.gz'
+    limit = 64 * 1024 * 1024
+    status, sizes, _ = execute(sandbox, 'bash', '-ec',
+        'set -o pipefail; umask 077; n=$(wc -c < "$1"); ((n > 0 && n <= $3)); '
+        'head -c "$n" "$1" | gzip -1c > "$2"; echo "$n $(wc -c < "$2")"',
+        'sdu-memory-samples', source, remote, str(limit), timeout=25)
+    if status:
+        raise RuntimeError('Cannot snapshot bounded backend samples')
+    raw_size, compressed_size = sizes.split()
+    expected = int(raw_size)
+    if not 0 < expected <= limit:
+        raise ValueError('Unexpected backend sample size')
+    blob = split_topology.read_binary_export(sandbox, remote, compressed_size, limit_mib=8, label='Backend samples')
+    with gzip.GzipFile(fileobj=io.BytesIO(blob)) as stream:
+        raw = stream.read(expected + 1)
+    if len(raw) != expected:
+        raise ValueError('Incomplete backend sample snapshot')
+    raw = raw[:raw.rfind(b'\n') + 1]
+    text = raw.decode('ascii')
+    frames = read_samples(text)
+    if not any('portal_memory_pending' in frame['prom'] and (since_ms is None or frame['epoch_ms'] >= since_ms)
+               for frame in frames):
+        raise ValueError('No fresh backend memory samples')
+    path = directory/'samples.tsv'
+    if path.exists() and not raw.startswith(path.read_bytes()):
+        raise ValueError('Backend samples do not extend the earlier snapshot')
+    temporary = path.with_suffix('.tsv.tmp')
+    temporary.write_bytes(raw)
+    temporary.replace(path)
+    return text
 
 
 def metric_values(text):
@@ -79,6 +114,33 @@ def measurement_gate(case, payload):
         diagnostic_only = False
         tomcat_threads = None
     return warmup_gate(Window(), payload)
+
+
+def require_dropped_count(gate, metrics):
+    measured_zero = metrics.get('dropped_iterations') == 0
+    gate['checks']['measured_zero_dropped'] = measured_zero
+    gate['passed'] = gate['passed'] and measured_zero
+    return gate
+
+
+def batch_measurements(samples, metrics):
+    start, end = metrics.get('window_started_ms'), metrics.get('window_ended_ms')
+    frames = [frame['prom'] for frame in read_samples(samples) if start is not None and end is not None
+              and start <= frame['epoch_ms'] < end]
+    keys = ('portal_memory_projected_total', 'portal_memory_projection_batch_seconds_count',
+            'portal_memory_projection_batch_seconds_sum', 'portal_memory_projection_cycle_seconds_count',
+            'portal_memory_projection_cycle_seconds_sum')
+    measured = [frame for frame in frames if all(key in frame for key in keys)]
+    empty = dict(acked_events=None, batches=None, mean_events_per_batch=None,
+                 mean_projector_ms_per_batch=None, mean_nonempty_cycle_ms_per_batch=None)
+    if len(measured) < 2:
+        return empty
+    events, batches, sql_seconds, cycles, cycle_seconds = [measured[-1][key]-measured[0][key] for key in keys]
+    if min(events, batches, cycles) <= 0 or min(sql_seconds, cycle_seconds) < 0:
+        return empty
+    return dict(acked_events=events, batches=batches, mean_events_per_batch=events/batches,
+                mean_projector_ms_per_batch=1000*sql_seconds/batches,
+                mean_nonempty_cycle_ms_per_batch=1000*cycle_seconds/cycles)
 
 
 def projection_stability(samples, metrics):

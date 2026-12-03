@@ -113,6 +113,92 @@ def verify_quotas(quota, limits):
             raise RuntimeError(f"Private benchmark quota mismatch for {role}")
 
 
+def _visible_cpu_hierarchy(sidecar):
+    """Read only the current cgroup and ancestors exposed in this container's mounted hierarchy."""
+    code, output, _ = execute(sidecar, "bash", "-c", r"""
+        set -eu
+        member=$(awk -F: '(","$2",") ~ /,cpu,/ {print $3; exit}' /proc/self/cgroup)
+        kind=cgroup
+        if [[ -z "$member" ]]; then
+          member=$(awk -F: '$1=="0" && $2=="" {print $3; exit}' /proc/self/cgroup)
+          kind=cgroup2
+        fi
+        [[ "$member" == /* && "$member/" != */../* ]] || exit 1
+        read -r root mountpoint < <(awk -v kind="$kind" '
+          { split($0, parts, " - "); split(parts[2], fs, " ");
+            if (fs[1]==kind && (kind=="cgroup2" || ("," fs[3] ",") ~ /,cpu,/)) {print $4,$5; exit} }
+        ' /proc/self/mountinfo)
+        [[ "$mountpoint" == /sys/fs/cgroup || "$mountpoint" == /sys/fs/cgroup/* ]] || exit 1
+        if [[ "$member" == "/" || "$member" == "$root" ]]; then dir=$mountpoint
+        elif [[ "$root" == "/" ]]; then dir=$mountpoint$member
+        elif [[ "$member" == "$root/"* ]]; then dir=$mountpoint/${member#"$root/"}
+        else exit 1; fi
+        for ((depth=0; depth<64; depth++)); do
+          if [[ "$kind" == cgroup2 ]]; then read -r quota period < "$dir/cpu.max" || break
+          else read -r quota < "$dir/cpu.cfs_quota_us" && read -r period < "$dir/cpu.cfs_period_us" || break; fi
+          printf '%d %s %s\n' "$depth" "$quota" "$period"
+          [[ "$dir" != "$mountpoint" ]] || break
+          dir=${dir%/*}
+        done
+    """, timeout=5)
+    if code:
+        return []
+    visible = []
+    for line in output.splitlines():
+        fields = line.split()
+        if len(fields) != 3:
+            continue
+        depth, quota, period = fields
+        if depth.isdigit() and (quota in ("max", "-1") or quota.isdigit()) and period.isdigit() and int(period)>0:
+            visible.append(dict(depth=int(depth), quota_us=None if quota in ("max", "-1") else int(quota),
+                                period_us=int(period)))
+    return visible
+
+
+def verify_shared_sandbox_quotas(parent, sidecars, observed, cores, mib):
+    """Verify a scoped SDK resource allocation and distinguish it from per-container cgroup observations."""
+    verify_quotas(observed, {"app": (cores, mib)})
+    names = {"postgres":"db", "rabbit":"broker"}
+    if set(sidecars) != set(names):
+        raise RuntimeError("Expected PostgreSQL and RabbitMQ Sidecars")
+    members = {child.name:child.object_id for child in parent._experimental_sidecars.list()}
+    if set(members) != set(names.values()) or any(not ident for ident in members.values()):
+        raise RuntimeError("Unexpected active Sidecar membership")
+    result = dict(sandbox_id=parent.object_id, shared_cpu_limit_cores=cores, shared_memory_limit_mib=mib,
+                  source="Modal parent Sandbox allocation and live scoped Sidecar membership",
+                  documentation="https://modal.com/docs/guide/sandbox-sidecars#resource-configuration",
+                  sidecars={})
+    for role, child in sidecars.items():
+        if child.name != names[role] or members[child.name] != child.object_id:
+            raise RuntimeError(f"Sidecar membership mismatch for {role}")
+        quota = observed.get(role) or {}
+        v2 = quota.get("cpu.max")
+        if v2 is not None:
+            fields = str(v2).split()
+            unlimited = len(fields)==2 and fields[0]=="max" and fields[1].isdigit() and int(fields[1])>0
+        else:
+            period = quota.get("cpu/cpu.cfs_period_us")
+            unlimited = quota.get("cpu/cpu.cfs_quota_us")==-1 and type(period) is int and period>0
+        memory_bytes = quota.get("memory.max", quota.get("memory/memory.limit_in_bytes"))
+        if memory_bytes != mib * 1024**2:
+            raise RuntimeError(f"Shared Sandbox memory limit mismatch for {role}")
+        visible = []
+        independent = cores
+        if unlimited:
+            visible = _visible_cpu_hierarchy(child)
+            finite = [row for row in visible if row["quota_us"] is not None]
+            if any(row["quota_us"] < row["period_us"] * cores or
+                   (row["depth"]==0 and row["quota_us"] != row["period_us"] * cores) for row in finite):
+                raise RuntimeError(f"Visible cgroup CPU limit mismatch for {role}")
+            independent = cores if any(row["quota_us"]==row["period_us"] * cores for row in finite) else None
+        else:
+            verify_quotas(observed, {role:(cores,mib)})
+        result["sidecars"][role] = dict(name=child.name, id=child.object_id, raw_cgroup=quota,
+                                        leaf_cpu_unlimited=unlimited, visible_cpu_hierarchy=visible,
+                                        independently_visible_cpu_cap_cores=independent)
+    return result
+
+
 @contextmanager
 def invariant_watch(database, edge, secret, state):
     """Sample committed PostgreSQL state without taking locks on writes."""

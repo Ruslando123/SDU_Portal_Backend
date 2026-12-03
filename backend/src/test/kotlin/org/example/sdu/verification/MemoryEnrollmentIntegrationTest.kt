@@ -29,9 +29,20 @@ class LostConfirmConfiguration {
                 captured.add(bytes.copyOf())
                 if (loseConfirm.compareAndSet(true, false)) throw TimeoutException("Injected lost confirm after durable acceptance")
             }
+            override fun projectBatch(maxEvents: Int, project: (List<ByteArray>) -> Unit): Int = real.projectBatch(maxEvents) { deliveries ->
+                project(deliveries)
+                if (disconnectBeforeAck.compareAndSet(true, false)) {
+                    real.close()
+                    throw TimeoutException("Injected disconnect after COMMIT, before ACK")
+                }
+            }
         }
     }
-    companion object { val loseConfirm = AtomicBoolean(false); val captured = java.util.concurrent.CopyOnWriteArrayList<ByteArray>() }
+    companion object {
+        val loseConfirm = AtomicBoolean(false)
+        val disconnectBeforeAck = AtomicBoolean(false)
+        val captured = java.util.concurrent.CopyOnWriteArrayList<ByteArray>()
+    }
 }
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -48,6 +59,7 @@ class MemoryEnrollmentIntegrationTest {
     @AfterAll fun brokerStop() { broker.stop() }
     @BeforeEach fun open() {
         LostConfirmConfiguration.loseConfirm.set(false)
+        LostConfirmConfiguration.disconnectBeforeAck.set(false)
         LostConfirmConfiguration.captured.clear()
         options = arrayOf("--portal.write-behind.enabled=true", "--portal.write-behind.projector-mode=sql", "--portal.write-behind.synthetic-only=true",
             "--portal.write-behind.eager-start=false", "--portal.write-behind.tls=false", "--portal.write-behind.host=${broker.host}",
@@ -274,6 +286,85 @@ class MemoryEnrollmentIntegrationTest {
         app.db.invariants()
     }
 
+    @Test fun `late failure rolls back the whole batch and recovery projects the dependent suffix in order`() {
+        val student = Fixture().populate(app.db, 1)
+        app.context.getBean(MemorySettings::class.java).projectorBatchSize = 2
+        val first = app.enroll(student)
+        val withdrawal = app.withdraw(student, app.id(first))
+        val next = app.enroll(student)
+        assertEquals(listOf("ENROLLED", "WITHDRAWN", "ENROLLED"), listOf(first.code, withdrawal.code, next.code))
+        app.db.connection().use { connection ->
+            connection.execute("CREATE FUNCTION audit.inject_batch_failure() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RAISE EXCEPTION ''injected withdrawal failure''; END'")
+            connection.execute("CREATE TRIGGER injected_failure BEFORE INSERT ON audit.audit_events FOR EACH ROW WHEN (NEW.event_type='WITHDRAWN') EXECUTE FUNCTION audit.inject_batch_failure()")
+        }
+        val failure = assertThrows(Exception::class.java) { engine.drain() }
+        assertTrue(generateSequence<Throwable>(failure) { it.cause }.any { it.message.orEmpty().contains("injected withdrawal failure") })
+        assertEquals(0L, app.db.count("SELECT count(*) FROM enrollment.enrollments"))
+        assertEquals(0L, app.db.count("SELECT count(*) FROM audit.audit_events"))
+        assertEquals(0L, app.db.count("SELECT count(*) FROM operations.idempotency_records"))
+        assertEquals(0L, app.db.count("SELECT sum(enrolled_count) FROM sections.course_sections"))
+        app.db.connection().use { it.execute("DROP TRIGGER injected_failure ON audit.audit_events") }
+        engine.close()
+        app.replica(*options, "--portal.write-behind.projector-batch-size=2").use { recovered ->
+            val restored = recovered.getBean(MemoryEnrollmentEngine::class.java)
+            restored.start()
+            assertEquals(1, restored.occupied(student.section))
+            assertEquals(0, restored.drain())
+            assertEquals(1L, app.db.count("SELECT count(*) FROM enrollment.enrollments WHERE enrollment_id=? AND status='WITHDRAWN'", app.id(first)))
+            assertEquals(1L, app.db.count("SELECT count(*) FROM enrollment.enrollments WHERE enrollment_id=? AND status='ACTIVE'", app.id(next)))
+            assertEquals(3L, app.db.count("SELECT count(*) FROM operations.idempotency_records"))
+            assertEquals(3L, app.db.count("SELECT count(*) FROM audit.audit_events"))
+            app.db.invariants()
+        }
+    }
+
+    @Test fun `disconnect after batch commit before ACK replays without duplicating effects or losing the suffix`() {
+        val student = Fixture().populate(app.db, 1)
+        app.context.getBean(MemorySettings::class.java).projectorBatchSize = 2
+        val first = app.enroll(student)
+        val withdrawalKey = UUID.randomUUID()
+        val withdrawal = app.asStudent(student) { engine.withdraw(app.id(first), withdrawalKey.toString()) }
+        val next = app.enroll(student)
+        LostConfirmConfiguration.disconnectBeforeAck.set(true)
+        assertThrows(Exception::class.java) { engine.drain() }
+        assertFalse(LostConfirmConfiguration.disconnectBeforeAck.get())
+        assertEquals(2L, app.db.count("SELECT count(*) FROM audit.audit_events"))
+        assertEquals(1L, app.db.count("SELECT count(DISTINCT xmin::text) FROM audit.audit_events"))
+        assertEquals(0L, app.db.count("SELECT count(*) FROM enrollment.enrollments WHERE status='ACTIVE'"))
+        engine.close()
+        app.replica(*options, "--portal.write-behind.projector-batch-size=2").use { recovered ->
+            val restored = recovered.getBean(MemoryEnrollmentEngine::class.java)
+            restored.start()
+            val replay = app.asStudent(student) { restored.withdraw(app.id(first), withdrawalKey.toString()) }
+            assertTrue(replay.replayed)
+            assertEquals(withdrawal.body, replay.body)
+            assertEquals(0, restored.drain())
+            assertEquals(1L, app.db.count("SELECT count(*) FROM enrollment.enrollments WHERE enrollment_id=? AND status='ACTIVE'", app.id(next)))
+            assertEquals(2L, app.db.count("SELECT count(*) FROM enrollment.enrollments"))
+            assertEquals(3L, app.db.count("SELECT count(*) FROM audit.audit_events"))
+            assertEquals(3L, app.db.count("SELECT count(*) FROM operations.idempotency_records"))
+            app.db.invariants()
+        }
+    }
+
+    @Test fun `automatic batch worker commits a lone decision without waiting for the batch to fill`() {
+        val student = Fixture().populate(app.db, 1)
+        val automatic = options.filterNot { it.startsWith("--portal.write-behind.auto-project=") }
+        app.replica(*automatic.toTypedArray(), "--portal.write-behind.projector-batch-size=8").use { replica ->
+            val worker = replica.getBean(MemoryEnrollmentEngine::class.java)
+            worker.start()
+            val enrolled = app.asStudent(student) { worker.enroll(student.section, UUID.randomUUID().toString()) }
+            assertEquals("ENROLLED", enrolled.code)
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+            while ((worker.status()["pending"] as Number).toLong() != 0L && System.nanoTime() < deadline) Thread.sleep(10)
+            assertEquals(0L, (worker.status()["pending"] as Number).toLong())
+            assertEquals("READY", worker.status()["state"])
+            assertEquals(1L, app.db.count("SELECT count(*) FROM enrollment.enrollments WHERE enrollment_id=? AND status='ACTIVE'", app.id(enrolled)))
+            assertEquals(1L, app.db.count("SELECT count(*) FROM audit.audit_events"))
+            app.db.invariants()
+        }
+    }
+
     @Test fun `SQL projector rejects out of order withdrawal and subsequently accepts original order`() {
         val f = Fixture().populate(app.db)
         val enrolled = app.enroll(f)
@@ -324,6 +415,38 @@ class MemoryEnrollmentIntegrationTest {
         settings.projectorMode="sql"
         assertEquals(240,engine.drain()) // Entire committed journal can be redelivered without new side effects.
         assertEquals(240L,app.db.count("SELECT count(*) FROM audit.audit_events"))
+        app.db.invariants()
+    }
+
+    @Test fun `local ordered Rabbit to postgres replay compares single and batched transactions`() {
+        val student = Fixture().populate(app.db, 1)
+        val settings = app.context.getBean(MemorySettings::class.java)
+        fun replay(batchSize: Int, eventCount: Int): Long {
+            settings.projectorBatchSize = batchSize
+            repeat(eventCount / 2) {
+                val created = app.enroll(student)
+                assertEquals("ENROLLED", created.code)
+                assertEquals("WITHDRAWN", app.withdraw(student, app.id(created)).code)
+            }
+            val before = app.db.count("SELECT count(DISTINCT xmin::text) FROM audit.audit_events")
+            val started = System.nanoTime()
+            val projected = engine.drain()
+            val elapsed = System.nanoTime() - started
+            assertEquals(eventCount, projected)
+            val after = app.db.count("SELECT count(DISTINCT xmin::text) FROM audit.audit_events")
+            assertEquals((eventCount / batchSize).toLong(), after - before)
+            assertEquals(0L, app.db.count("SELECT count(*) FROM enrollment.enrollments WHERE status='ACTIVE'"))
+            return elapsed
+        }
+        replay(1, 16)
+        replay(8, 16)
+        listOf(1, 8, 8, 1).forEachIndexed { index, batchSize ->
+            val eventCount = 128
+            val elapsed = replay(batchSize, eventCount)
+            println("MEMORY_LOCAL_ORDERED_REPLAY round=${index + 1} batch=$batchSize events=$eventCount elapsed_ms=${elapsed / 1e6} events_per_second=${eventCount * 1e9 / elapsed}")
+        }
+        assertEquals(544L, app.db.count("SELECT count(*) FROM audit.audit_events"))
+        assertEquals(544L, app.db.count("SELECT count(*) FROM operations.idempotency_records"))
         app.db.invariants()
     }
 

@@ -49,6 +49,17 @@ defaults
 frontend portal
     bind 127.0.0.1:8081
     default_backend memory_owner
+CONF
+    if [[ "${SDU_CAMPUS_OPENING:-0}" == 1 ]]; then
+        sed -i '/^global$/a\    log stdout format raw local0' "$work/haproxy.cfg"
+        sed -i '/^defaults$/a\    log global' "$work/haproxy.cfg"
+        cat >> "$work/haproxy.cfg" <<'CONF'
+    http-request set-log-level silent unless { method GET } { path_end /sections }
+    http-request set-var(txn.sdu_trace) req.hdr(X-Correlation-Id) if { req.hdr(X-Correlation-Id) -m reg ^20000000-0000-4000-8000-[0-9]{12}$ }
+    log-format "sdu_haproxy %[var(txn.sdu_trace)] %ST %tsc %TR %Tw %Tc %Tr %Ta %rc %sq %bq"
+CONF
+    fi
+    cat >> "$work/haproxy.cfg" <<CONF
 backend memory_owner
     http-reuse always
     http-response set-header X-SDU-Backend-Instance app1

@@ -80,7 +80,9 @@ def session_smoke(origin, headers, password):
             "rotated": rotated, "passed": denied == 403 and login == me == 200 and stale == 401 and rotated}
 
 
-def prepare_actors(origin, headers, password, case):
+def prepare_actors(origin, headers, password, case, *, actor_indices=None, workers=4):
+    if type(workers) is not int or not 1 <= workers <= 8:
+        raise ValueError("Session preparation concurrency must be between one and eight")
     deadline = time.monotonic() + case.prep_seconds
 
     class PreparationFailure(Exception):
@@ -155,10 +157,14 @@ def prepare_actors(origin, headers, password, case):
         return None, attempts
 
     anonymous = case.profile == "login-burst"
-    jobs = [(index, not anonymous) for index in range(1, case.vus + 1)]
-    if anonymous:
+    indices = range(1, case.vus + 1) if actor_indices is None else tuple(actor_indices)
+    if actor_indices is not None and (len(indices) != case.vus or len(set(indices)) != case.vus or
+            any(type(index) is not int or not 1 <= index <= 8000 for index in indices)):
+        raise ValueError("Invalid synthetic actor selection")
+    jobs = [(index, not anonymous) for index in indices]
+    if anonymous and actor_indices is None:
         jobs += [(index, True) for index in range(201, 206)]
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
         results = list(pool.map(prepare, jobs))
     actors = [actor for actor, _ in results]
     valid = all(actors) and len({item["cookie"] for item in actors}) == len(actors)
@@ -173,7 +179,7 @@ def prepare_actors(origin, headers, password, case):
             return None, None, counts
     if not valid:
         return None, None, counts
-    return (actors[case.vus:] if anonymous else actors), actors[:case.vus], counts
+    return (actors[case.vus:] if anonymous and actor_indices is None else actors), actors[:case.vus], counts
 
 
 def cgroup_value(name, field=None):
@@ -257,7 +263,8 @@ def run_benchmark(origin, token, profile, vus, warmup_seconds, pool_size=10, tra
                   hot_mixed=False, backend_instances=None, database_path=None, catalog_path=None, resource_profile=None,
                   private_db_sidecar=False, http_experiment=None, diagnostic_only=False, session_storage=None,
                   sidecar_cpu_cores=None, jvm_threads=None, joined_academic_reads=False, hardware=None, tomcat_threads=None,
-                  section_read_experiment=None, jdbc_security_pool=None, single_phase=None, prepared_actors=None, defer_recovery=False):
+                  section_read_experiment=None, jdbc_security_pool=None, single_phase=None, prepared_actors=None, defer_recovery=False,
+                  report_dropped_iterations=False):
     if single_phase not in (None, "warmup", "measure") or (prepared_actors is not None and single_phase != "measure"):
         raise ValueError("Invalid isolated phase")
     case = Case(profile, vus, warmup_seconds, pool_size, transport, arrival_rate, spread_start, ramp_seconds, prefill_pool,
@@ -330,7 +337,8 @@ def run_benchmark(origin, token, profile, vus, warmup_seconds, pool_size=10, tra
             env = {"PATH": "/usr/bin:/bin", "K6_NO_USAGE_REPORT": "true", "SDU_SESSIONS": str(path),
                    "SDU_SUMMARY": str(summary), "SDU_ORIGIN": origin, "SDU_CONNECT": token, "SDU_GATE_KEY": gate_key,
                    "SDU_STUDENT_PASSWORD": password if phase == "measure" and profile == "login-burst" else "",
-                   "SDU_PHASE": phase, "SDU_PROFILE": json.dumps({**case.report(), "reconcile": reconcile})}
+                   "SDU_PHASE": phase, "SDU_PROFILE": json.dumps({**case.report(), "reconcile": reconcile,
+                                                                  "report_dropped_iterations": report_dropped_iterations})}
             output["stage"] = phase
             log = work / f"{phase}.log"
             before = resource.getrusage(resource.RUSAGE_CHILDREN)

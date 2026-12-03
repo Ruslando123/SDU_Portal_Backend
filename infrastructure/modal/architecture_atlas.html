@@ -1,0 +1,187 @@
+<section id="arch-atlas" aria-label="Интерактивная схема всей системы">
+  <style>
+    #arch-atlas{--at-ink:#221f36;--at-faint:#625f74;--at-line:#dedce7;--at-dark:#221f35;--at-white:#fbfaff;font-family:var(--sans,system-ui,sans-serif);color:var(--at-ink);font-variant-numeric:tabular-nums}
+    #arch-atlas [hidden]{display:none!important}
+    #arch-atlas .at-nav{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+    #arch-atlas .at-filter{border:1px solid #d9d6e3;background:#fff;border-radius:20px;padding:7px 12px;min-height:34px;font-size:13px;font-weight:560;color:#585268}
+    #arch-atlas .at-filter[aria-pressed=true]{color:white;background:#514385;border-color:#514385}
+    #arch-atlas .at-layout{display:grid;grid-template-columns:minmax(0,3.15fr) minmax(220px,1fr);gap:13px;align-items:start}
+    #arch-atlas .at-network{min-width:0;background:var(--at-dark);border:1px solid #342e48;border-radius:15px;padding:6px 16px 12px;color:var(--at-white)}
+    #arch-atlas .at-layer{padding:10px 0 9px;border-bottom:1px solid #453e54}
+    #arch-atlas .at-layer:last-child{border-bottom:0;padding-bottom:0}
+    #arch-atlas .at-layer>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;color:#f3efff;cursor:pointer;font-size:15px;line-height:1.3;font-weight:650;padding:5px 1px}
+    #arch-atlas .at-layer>summary::-webkit-details-marker{display:none}
+    #arch-atlas .at-layer>summary::after{content:'+';font-size:17px;color:#c9bbef;font-weight:500}
+    #arch-atlas .at-layer[open]>summary::after{content:'−'}
+    #arch-atlas .at-path{margin:5px 0 8px;display:grid;gap:3px}
+    #arch-atlas .at-path:last-child{margin-bottom:0}
+    #arch-atlas .at-scope{font-size:11px;line-height:1.3;color:#c6bdd7;letter-spacing:.015em}
+    #arch-atlas .at-chain{display:flex;align-items:stretch;min-width:0}
+    #arch-atlas .at-node{flex:1 1 0;min-width:0;background:#303046;border:1px solid #574f68;border-left:3px solid #aa94da;padding:6px 7px;border-radius:7px;text-align:left;color:#f9f6ff;line-height:1.18;font-size:clamp(11px,1.04vw,14px);font-weight:610;word-wrap:break-word}
+    #arch-atlas .at-node[data-type=data]{border-left-color:#78d1b8;background:#26383b}
+    #arch-atlas .at-node[data-type=ops]{border-left-color:#c8b88c;background:#363239}
+    #arch-atlas .at-node small{display:block;color:#d1cbdc;font-size:10px;line-height:1.3;font-weight:470;margin-top:3px}
+    #arch-atlas .at-node:hover{background:#444055}
+    #arch-atlas .at-node[aria-pressed=true]{border-color:#cdb3ff;background:#51436d}
+    #arch-atlas .at-edge{flex:0 1 68px;min-width:38px;max-width:11%;position:relative;display:grid;align-content:center;text-align:center;gap:2px;font-family:var(--mono,ui-monospace,monospace);font-size:9px;color:#d8d1e7;line-height:1.2;letter-spacing:-.025em;padding:0 1px}
+    #arch-atlas .at-edge i{position:relative;display:block;margin:0 5px;height:1px;background:#9f97b0}
+    #arch-atlas .at-edge i::after{position:absolute;content:'';right:0;top:-2px;width:4px;height:4px;border-right:1.5px solid #bcb4c9;border-top:1.5px solid #bcb4c9;transform:rotate(45deg)}
+    #arch-atlas .at-detail{position:sticky;top:12px;min-width:0;background:white;border:1px solid var(--at-line);border-radius:13px;padding:16px}
+    #arch-atlas .at-detail-head{display:flex;align-items:start;justify-content:space-between;gap:8px}
+    #arch-atlas .at-detail h3{font-size:clamp(20px,2vw,27px);line-height:1.15;letter-spacing:-.045em;margin:0;color:#302440;font-weight:650}
+    #arch-atlas .at-detail .at-intro{margin:10px 0 8px;color:#474152;font-size:14px;line-height:1.45}
+    #arch-atlas .at-detail .at-subtitle{font-size:12px;color:#655b74;font-weight:650;margin-top:14px;margin-bottom:6px}
+    #arch-atlas .at-detail ul{padding:0 0 0 16px;margin:0;font-size:13px;line-height:1.48;color:#4d485b}
+    #arch-atlas .at-detail li+li{margin-top:5px}
+    #arch-atlas .at-links{display:flex;gap:5px;flex-wrap:wrap}
+    #arch-atlas .at-link{font-size:11px;border:1px solid #ded7ee;background:#f4f0fb;color:#533e7f;border-radius:6px;padding:4px 6px}
+    #arch-atlas .at-detail-close{display:none;color:#4d435c;border:1px solid #d1cbd9;background:#fff;border-radius:6px;padding:4px 7px;font-size:12px}
+    #arch-atlas :is(button,summary):focus-visible{outline:3px solid #9f87db;outline-offset:2px}
+    @media(max-width:1040px){#arch-atlas .at-layout{grid-template-columns:minmax(0,2.7fr) minmax(200px,1fr)}#arch-atlas .at-network{padding-inline:11px}#arch-atlas .at-edge{font-size:8px;min-width:30px}}
+    @media(max-width:810px){#arch-atlas .at-layout{display:block}#arch-atlas .at-detail{position:static;margin-top:10px}#arch-atlas .at-node{font-size:13px}#arch-atlas .at-edge{font-size:10px}}
+    @media(max-width:570px){#arch-atlas .at-network{padding-inline:12px}#arch-atlas .at-chain{display:grid;grid-template-columns:minmax(0,1fr);padding-left:10px;border-left:1px solid #50475f}#arch-atlas .at-node{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-height:36px;padding:7px 9px;font-size:14px}#arch-atlas .at-node small{margin:0;text-align:right;font-size:11px}#arch-atlas .at-scope{font-size:12px;margin-bottom:3px}#arch-atlas .at-edge{width:100%;max-width:none;min-height:19px;position:relative;display:block;text-align:left;padding:3px 0 2px 22px;font-size:10px;color:#cdc5d9}#arch-atlas .at-edge i{position:absolute;top:3px;left:10px;height:12px;width:1px;margin:0}#arch-atlas .at-edge i::after{right:-2px;top:7px;transform:rotate(135deg)}#arch-atlas .at-inspected .at-detail{position:fixed;bottom:8px;left:8px;right:8px;top:auto;z-index:30;max-height:48vh;overflow:auto;box-shadow:0 6px 40px #211b3855}#arch-atlas .at-inspected .at-detail-close{display:block}#arch-atlas .at-filter{font-size:12px;padding:6px 9px}#arch-atlas .at-layer>summary{min-height:34px}}
+    @media print{#arch-atlas .at-detail{position:static}}
+  </style>
+  <nav class="at-nav" aria-label="Фильтр архитектурной схемы"></nav>
+  <div class="at-layout"><div class="at-network" aria-label="Компоненты и направления обмена"></div>
+    <aside class="at-detail" aria-label="Выбранный компонент"><div class="at-detail-head"><h3 class="at-name"></h3><button type="button" class="at-detail-close" aria-label="Закрыть карточку компонента">Закрыть</button></div>
+      <p class="at-intro"></p><ul class="at-facts"></ul><p class="at-subtitle">Связанные компоненты</p><div class="at-links"></div>
+    </aside>
+  </div>
+  <script>
+  (() => {
+    const root = document.getElementById('arch-atlas');
+    const find = name => root.querySelector('.at-' + name);
+    const network = find('network'), layout = find('layout');
+    const narrow = window.matchMedia('(max-width:570px)');
+    // A component can appear in several routes. Each occurrence opens the same description.
+    const components = {
+      browser:['Браузер','Student Portal','app','Интерфейс студента для входа, выбора секции и просмотра своего расписания.',[
+        'Отправляет запросы на тот же origin в /api/student. Браузер передаёт cookie сессии, а при изменении данных — CSRF-токен.',
+        'Повтор незавершённой операции использует прежний ключ идемпотентности. Список секций после собственного таймаута клиент запрашивает повторно один раз.']],
+      bff:['Next.js','сервер портала','app','Промежуточный сервер связывает браузер со Spring Boot.',[
+        'Принимает только предусмотренные сочетания HTTP-метода и пути. Для операций записи проверяет origin.',
+        'Передаёт сессию, CSRF, ключ операции и correlation ID на заданный сервером адрес backend.']],
+      gen:['k6','Modal Function','ops','Отдельный генератор отправляет настоящие HTTP-запросы от синтетических аккаунтов.',[
+        'В проверенном прогоне 8 000 участников сначала открыли портал. Затем 7 600 участников выбрали по пять предметов.',
+        'k6 обращается прямо к разрешённому адресу стенда. Отрисовка браузера и Next.js измеряются отдельно.']],
+      tunnel:['Вход Modal','туннель и шлюз','app','HTTPS-туннель ведёт к Go-шлюзу тестового окружения.',[
+        'Шлюз проверяет служебный ключ, допустимый маршрут и лимиты теста, затем направляет запрос в локальный HAProxy.',
+        'Извне доступен вход теста. Проверки доступа к SQL, администрированию и management endpoints выполнялись отдельно.']],
+      proxy:['HAProxy','балансировщик','app','Принимает запрос от шлюза, выбирает backend и управляет соединением.',[
+        'В этом прогоне настроен один владелец регистраций на 127.0.0.1:8082. HAProxy проверяет сертификат локального TLS-соединения.',
+        'Время очереди, соединения и ожидания заголовков доступно для сохранённых трасс чтения списка секций.']],
+      spring:['Spring Boot','Tomcat и Security','app','Tomcat принимает HTTP, Spring Security загружает контекст сессии и проверяет доступ.',[
+        'AccountGuard сверяет действительность аккаунта с PostgreSQL. Для операций записи применяется CSRF.',
+        'Маршруты /me ограничены текущим студентом. Владелец отменяемого зачисления проверяется в доменной операции.']],
+      domain:['Сервисы учебного портала','модули Kotlin','app','Каталог, секции, правила, зачисления и расписание реализованы модулями одного backend.',[
+        'При зачислении проверяются окно регистрации, допуск, пререквизиты, кредиты, конфликты расписания и вместимость.',
+        'Список секций читает опубликованные группы и занятия из PostgreSQL. В эксперименте текущая занятость берётся у владельца состояния в памяти.']],
+      redis:['Redis Sessions','приватное хранилище','data','Хранит состояние HTTP-сессий в облачном эксперименте.',[
+        'Spring Session связывает cookie клиента с сохранённым контекстом. В стенде Redis доступен на loopback.',
+        'Решения об учебных зачислениях принимает доменный модуль. Для обычного запуска проект также поддерживает сессии JDBC.']],
+      owner:['Владелец в RAM','один экземпляр','app','Экспериментальный режим принимает согласованное решение о месте и учебных ограничениях в оперативной памяти.',[
+        'При старте получает право одного владельца, обрабатывает незавершённые события и загружает снимок. При новой заявке получает время PostgreSQL.',
+        'Проверяет ключ и место под блокировкой. Применяет решение в памяти и возвращает результат после подтверждения публикации RabbitMQ.']],
+      mq:['RabbitMQ','журнал решений','data','Получает решение как постоянное сообщение и посылает подтверждение публикации.',[
+        'Зачисление и бизнес-отказ имеют сохраняемое решение. Обработчик берёт события из очереди и подтверждает получение после SQL COMMIT.',
+        'В этом временном тесте брокер работал с одной репликой и эфемерным диском. Устойчивость к потере узла требует отдельного стенда.']],
+      projector:['SQL-проектор','фоновый обработчик','app','Внутри backend отдельный обработчик переносит решения из RabbitMQ в PostgreSQL.',[
+        'В режиме campus-opening обрабатывал партии до восьми сообщений. Транзакция фиксирует место, зачисление, аудит и исход операции.',
+        'HTTP-ветка не ждёт проекции. Порядок получения HTTP-ответа клиентом и SQL COMMIT может различаться.']],
+      pg:['PostgreSQL','реляционные данные','data','Хранит учебные данные и проверяемый конечный результат операций.',[
+        'Flyway V1–V8 разворачивает схемы identity, students, catalog, sections, rules, enrollment, operations и audit.',
+        'В обычном SQL-режиме одна транзакция держит блокировки студента/периода и секции, условно обновляет место, записывает зачисление, аудит и идемпотентный исход.',
+        'В облачном тесте база работает в приватном Sidecar с проверкой TLS и включённой durability.']],
+      prom:['Prometheus','мониторинг','ops','Локальный стек мониторинга опрашивает backend и PostgreSQL exporter.',[
+        'Конфигурация опрашивает /actuator/prometheus на management-порту и postgres-exporter каждые пять секунд.',
+        'Пароль для сбора метрик backend поступает из файла секрета. Доступ пользователю к этому порту не требуется.']],
+      grafana:['Grafana','дашборды','ops','Панели получают временные ряды из источника Prometheus.',[
+        'Для локального стека в репозитории есть настроенные datasource и дашборды.',
+        'Performance Lab открывает Grafana отдельной ссылкой. Данные данного повтора взяты из сохранённых артефактов.']],
+      lab:['Performance Lab','архив и live','ops','Показывает сохранённые прогоны и может запрашивать live-метрики при настроенном мониторинге.',[
+        'В подключённом режиме сервер Next.js проверяет ADMIN-сессию и исполняет фиксированный набор PromQL-запросов к частному адресу.',
+        'История облачных прогонов загружается сервером из отчётов. Этот HTML-повтор работает автономно и не имеет доступа к инфраструктуре.']],
+      runner:['Runner Modal','жизненный цикл','ops','Операторский runner поднимает ограниченный по времени стенд, запускает k6 и собирает доказательства.',[
+        'Готовит синтетический набор, проверяет TLS и доступность. После нагрузки ждёт опустошения очереди и сверяет ответы с PostgreSQL.',
+        'Завершает временные ресурсы, проверяет их отсутствие и сохраняет статус очистки.']],
+      archive:['Архив прогона','журнал и SQL-сверка','data','Содержит журнал HTTP, итоговую SQL-сверку, выборочные трассы и отчёт о ресурсах.',[
+        'По этим файлам строятся агрегаты Performance Lab и автономный повтор событий.',
+        'Для каждого прогона хранится собственная конфигурация. Архивы тестов на пять секунд и на пятнадцать минут анализируются отдельно.']]
+    };
+    const filters = [['all','Вся система'],['web','Портал'],['bench','Облачный вход'],['sql','SQL-запись'],['ram','RAM и очередь'],['ops','Наблюдение']];
+    // Each arrow labels what travels in that direction (request, result, message or measurement).
+    const groups = [
+      {name:'Как HTTP попадает на backend', paths:[
+        ['web','Пользовательский маршрут',['browser','/api/student','bff','/api/v1','spring']],
+        ['bench','Измеренный маршрут в Modal',['gen','HTTPS','tunnel','HTTP','proxy','TLS','spring']]]},
+      {name:'Сессия и доступ к учебным данным', paths:[
+        ['web bench','Контекст сессии в облачном стенде',['spring','сессия','redis']],
+        ['web bench','Проверка действительности аккаунта',['spring','SQL','pg']],
+        ['web bench','Каталог, группы и расписание',['spring','роль','domain','чтение','pg']]]},
+      {name:'Два режима регистрации', paths:[
+        ['sql','Обычный режим · ответ после фиксации транзакции',['domain','SQL TX','pg','COMMIT','domain']],
+        ['ram','Режим облачного теста · HTTP после подтверждения брокера',['domain','команда','owner','событие','mq','confirm','owner']],
+        ['ram','Фоновая ветка · подтверждение сообщения после COMMIT',['mq','события','projector','SQL TX','pg']],
+        ['ram','Счётчики занятых мест для списка секций',['domain','занятость','owner']]]},
+      {name:'Метрики и доказательства', paths:[
+        ['ops','Локальная Grafana и приватный management-порт',['grafana','PromQL','prom','scrape','spring']],
+        ['ops','Live API администрирования · PostgreSQL через exporter',['lab','PromQL','prom','exporter','pg']],
+        ['ops bench','Сохранённые измерения и сверка SQL',['gen','журнал','runner','отчёт','archive','данные','lab']],
+        ['ops bench','Проверка базы после обработки очереди',['runner','SQL','pg']]]}
+    ];
+    const button = (klass, value) => {const item=document.createElement('button');item.type='button';item.className='at-'+klass;item.textContent=value;return item};
+    const text = (tag, klass, value) => {const item=document.createElement(tag);if(klass)item.className='at-'+klass;item.textContent=value;return item};
+    let currentFilter='all', selected='spring', opener=null;
+    const rendered = [], componentButtons = [], filterButtons = [];
+    function visible(path){return currentFilter==='all' || path[0].split(' ').includes(currentFilter)}
+    function inspect(key, activate, trigger=null){
+      selected=key;
+      if(trigger)opener=trigger;
+      const [name,, ,intro,facts]=components[key];find('name').textContent=name;find('intro').textContent=intro;
+      find('facts').replaceChildren(...facts.map(f=>text('li',null,f)));
+      const links=new Set();
+      for(const group of groups) for(const path of group.paths.filter(visible)){
+        const tokens=path[2];for(let i=0;i<tokens.length;i+=2) if(tokens[i]===key){
+          if(i>0)links.add(tokens[i-2]);if(i+2<tokens.length)links.add(tokens[i+2]);
+        }
+      }
+      links.delete(key);
+      find('links').replaceChildren(...[...links].map(id=>{const target=button('link',components[id][0]);target.onclick=()=>inspect(id,true);return target}));
+      componentButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.key===key)));
+      if(activate && narrow.matches)layout.classList.add('at-inspected');
+      if(activate && !narrow.matches && window.matchMedia('(max-width:810px)').matches) find('detail').scrollIntoView({block:'nearest'});
+    }
+    function closeInspector(){layout.classList.remove('at-inspected');if(opener?.isConnected)opener.focus({preventScroll:true})}
+    find('detail-close').onclick=closeInspector;
+    root.addEventListener('keydown',event=>{if(event.key==='Escape' && layout.classList.contains('at-inspected'))closeInspector()});
+    for(const group of groups){
+      const box=document.createElement('details');box.className='at-layer';box.open=!narrow.matches || rendered.length===0;box.append(text('summary',null,group.name));network.append(box);
+      const routes=[];
+      for(const path of group.paths){
+        const block=text('div','path','');block.append(text('div','scope',path[1]));const chain=text('div','chain','');block.append(chain);
+        path[2].forEach((token,i)=>{
+          if(i%2){const edge=text('span','edge',token);edge.setAttribute('aria-label','Направление обмена: '+token);edge.append(document.createElement('i'));chain.append(edge);return}
+          const [name,sub,type]=components[token],item=button('node',name);item.dataset.key=token;item.dataset.type=type;item.append(text('small',null,sub));item.onclick=()=>inspect(token,true,item);componentButtons.push(item);chain.append(item);
+        });
+        box.append(block);routes.push([block,path]);
+      }
+      rendered.push([box,routes]);
+    }
+    function filter(key){
+      currentFilter=key;layout.classList.remove('at-inspected');
+      const keys=[];
+      rendered.forEach(([box,routes],index)=>{
+        routes.forEach(([block,path])=>{block.hidden=!visible(path);if(!block.hidden)keys.push(...path[2].filter((token,i)=>i%2===0))});
+        box.hidden=routes.every(([block])=>block.hidden);
+        box.open=key!=='all' || !narrow.matches || index===0;
+      });
+      filterButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===key)));
+      const entry={all:'spring',web:'bff',bench:'proxy',sql:'pg',ram:'owner',ops:'lab'}[key];
+      inspect(keys.includes(entry)?entry:keys[0],false);
+    }
+    for(const [key,label] of filters){const b=button('filter',label);b.dataset.filter=key;b.onclick=()=>filter(key);find('nav').append(b);filterButtons.push(b)}
+    filter('all');
+  })();
+  </script>
+</section>

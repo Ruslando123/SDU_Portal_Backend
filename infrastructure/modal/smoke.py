@@ -60,6 +60,8 @@ def cli_json(*args):
 
 
 def assets_valid():
+    from local_evidence_space import verify_evidence_space
+    verify_evidence_space(RUNS)
     for path in (JAR, ASSETS / "jre.tar.gz", ASSETS / "k6.tar.gz", ASSETS / "k6", ASSETS / "gateway"):
         if not path.is_file():
             raise RuntimeError("Run prepare.py before requesting cloud resources")

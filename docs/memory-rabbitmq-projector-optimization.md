@@ -1,5 +1,7 @@
 # Ordered SQL projection and resumable recovery
 
+For the subsequent opt-in batch-size comparison, see [ordered projector batches](memory-rabbitmq-ordered-batches.md). The results below refer only to the original single-event experiment.
+
 This experiment follows the failed RAM/RabbitMQ ramps `modal-20261111T115233Z-e38a6c` and `modal-20261111T120147Z-efc02c`. It preserves those reports and the synchronous release baseline.
 
 ## Measured problem and minimal change

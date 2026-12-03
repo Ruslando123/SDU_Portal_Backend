@@ -167,7 +167,13 @@ if [[ "${PORTAL_WRITE_BEHIND_ENABLED:-false}" == true ]]; then
     -cp "$work/backend.jar" org.springframework.boot.loader.launch.PropertiesLauncher > "$work/migration.log" 2>&1
   pg -f /opt/sdu/demo.sql > "$work/seed.log" 2>&1
   if [[ "${SDU_BENCHMARK:-0}" == 1 ]]; then
-    [[ "${SDU_BENCH_STUDENTS:-0}:${SDU_BENCH_SECTION_CAPACITY:-0}" == 5000:252 ]]
+    if [[ "${SDU_CAMPUS_OPENING:-0}" == 1 ]]; then
+      [[ "${SDU_STUDENT_SELECTION:-0}:${SDU_BENCH_STUDENTS:-0}:${SDU_BENCH_SECTION_CAPACITY:-0}" == 1:8000:30 ]]
+    elif [[ "${SDU_STUDENT_SELECTION:-0}" == 1 ]]; then
+      [[ "${SDU_BENCH_STUDENTS:-0}:${SDU_BENCH_SECTION_CAPACITY:-0}" == 8000:125 ]]
+    else
+      [[ "${SDU_BENCH_STUDENTS:-0}:${SDU_BENCH_SECTION_CAPACITY:-0}" == 5000:252 ]]
+    fi
     pg -f /opt/sdu/bench-seed.sql >> "$work/seed.log" 2>&1
   else
     pg -f /opt/sdu/seed.sql >> "$work/seed.log" 2>&1

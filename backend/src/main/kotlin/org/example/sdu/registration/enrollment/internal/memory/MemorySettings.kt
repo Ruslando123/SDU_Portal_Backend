@@ -24,6 +24,7 @@ class MemorySettings(private val environment: Environment) {
     var maxRuntimeSeconds = 900L
     var confirmTimeoutMs = 3_000L
     var projectorMode = "jdbc"
+    var projectorBatchSize = 1
     var autoProject = true
     var eagerStart = true
     @PostConstruct fun validate() {
@@ -31,6 +32,7 @@ class MemorySettings(private val environment: Environment) {
         require(syntheticOnly) { "An isolated synthetic database is required" }
         require(password.isNotBlank() && queue.matches(Regex("[a-zA-Z0-9._-]{1,100}")))
         require(projectorMode in setOf("jdbc", "sql"))
+        require(projectorBatchSize in 1..MAX_PROJECTOR_BATCH_SIZE && (projectorBatchSize == 1 || projectorMode == "sql"))
         require(maxPending in 1..100_000 && maxDecisions in maxPending..1_000_000)
         require(maxRuntimeSeconds in 30..1_800 && confirmTimeoutMs in 100..5_000)
         require(tls && caFile.isNotBlank() || environment.acceptsProfiles(org.springframework.core.env.Profiles.of("test")))
@@ -38,4 +40,6 @@ class MemorySettings(private val environment: Environment) {
         require(eagerStart || environment.acceptsProfiles(org.springframework.core.env.Profiles.of("test")))
         require(autoProject || environment.acceptsProfiles(org.springframework.core.env.Profiles.of("test")))
     }
+
+    companion object { const val MAX_PROJECTOR_BATCH_SIZE = 16 }
 }

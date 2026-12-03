@@ -1,0 +1,44 @@
+<main class="wrap ax-page" id="architecture-view" hidden>
+  <div class="ax-heading">
+    <div>
+      <h1>Архитектура портала</h1>
+      <p>Как запрос студента проходит через систему и становится записью о зачислении.</p>
+    </div>
+    <nav class="ax-switch" aria-label="Представление архитектуры">
+      <a id="arch-mode-atlas" href="#architecture">Вся система</a><a id="arch-mode-flow" href="#http">Поток HTTP <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+  <div id="arch-atlas-pane">
+    <div class="ax-poster-actions" aria-label="Управление общей схемой">
+      <button type="button" id="arch-zoom-map" aria-controls="arch-poster-scroll" aria-pressed="false">Увеличить схему</button>
+      <button type="button" id="arch-save-map">Скачать SVG</button>
+      <button type="button" id="arch-explore-map">Разобрать компоненты ↓</button>
+    </div>
+    <div class="ax-poster-scroll" id="arch-poster-scroll" role="region" aria-label="Общая схема портала" tabindex="0">__ARCH_MAP__</div>
+    __ARCH_ATLAS__
+  </div>
+  <div id="arch-flow-pane" hidden>
+    <section class="ax-console" aria-labelledby="arch-map-title">
+      <header class="ax-stage-header"><div><span class="ax-eyebrow">Modal · облачный стенд</span><h2 id="arch-map-title">Маршрут запроса</h2></div>
+        <div class="ax-display" role="group" aria-label="Способ воспроизведения"><button id="arch-traffic" aria-pressed="true" type="button">Нагрузка</button><button id="arch-single" aria-pressed="false" type="button">Один запрос</button></div>
+      </header>
+      <div class="ax-canvas"><svg id="arch-graph" role="group" aria-label="Интерактивная схема маршрута от k6 через HAProxy к Spring Boot и хранилищам"></svg></div>
+      <ul class="ax-key" aria-label="Обозначения потока">
+        <li><i style="--dot:#baadff"></i>Чтение GET</li><li><i style="--dot:#77e2bb"></i>Зачисление POST</li>
+        <li><i style="--dot:#b2cdff"></i>Вход и CSRF</li><li><i style="--dot:#f2ba7d"></i>Запись в SQL</li><li><i class="ax-hollow"></i>Ответ</li>
+      </ul>
+      <div class="ax-graph-footer"><span>Нажмите на узел, чтобы увидеть его роль.</span><span>Точки показывают выборку с условной скоростью. Счётчики учитывают все запросы.</span></div>
+    </section>
+    <section class="ax-controller" aria-label="Управление потоком запросов">
+      <div id="arch-window"><div class="ax-control-head"><div class="ax-time"><span class="ax-caption">Время в тесте</span><strong id="arch-clock">—</strong></div>
+        <div class="ax-control-group"><label>Показать<select id="arch-filter"><option value="all">Все запросы</option><option value="reads">Чтение (GET)</option><option value="enroll">Зачисление</option><option value="auth">Вход и CSRF</option></select></label><label>Скорость<select id="arch-speed"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="4">4×</option><option value="12">12×</option></select></label></div></div>
+        <input id="arch-scrub" type="range" min="0" max="899" step="1" value="600" aria-label="Секунда облачного прогона"><div class="ax-ruler" aria-hidden="true"><span>00:00 · вход</span><span>10:00 · регистрация</span><span>15:00</span></div>
+      </div>
+      <div id="arch-walk" hidden><div class="ax-control-head"><div><span class="ax-caption">Разбор запроса студента № 189</span><h3 id="arch-steps">—</h3></div><label>Операция<select id="arch-example"><option value="read">GET · список секций</option><option value="write">POST · зачисление</option></select></label></div><p id="arch-current" aria-live="polite"></p></div>
+      <div class="ax-actions"><button type="button" id="arch-play"><span id="arch-play-text">Воспроизвести</span></button><button type="button" id="arch-peak">К пику нагрузки</button><button type="button" id="arch-prev">← Предыдущий шаг</button><button type="button" id="arch-next">Следующий шаг →</button></div>
+    </section>
+    <section class="ax-stats" aria-label="Измерения за выбранную секунду"><div><span>Всего HTTP-запросов</span><b id="arch-rps">—</b></div><div><span>Чтений GET</span><b id="arch-reads">—</b></div><div><span>POST на зачисление</span><b id="arch-writes">—</b></div><div><span>Зачислений в PostgreSQL</span><b id="arch-projected">—</b></div></section>
+    <div class="ax-facts"><section class="ax-fact"><span class="ax-caption">Выбранный узел</span><h2 id="arch-node-title">Spring Boot</h2><p id="arch-node-detail" aria-live="polite"></p></section><section class="ax-fact"><span class="ax-caption">Фактические измерения</span><h2>Трассировка студента № 189</h2><div id="arch-trace"></div></section></div>
+    <footer class="page-footer"><span>Начало запросов — по часам k6. Фиксация транзакций — по часам PostgreSQL.</span><code id="arch-run-id"></code></footer>
+  </div>
+</main>

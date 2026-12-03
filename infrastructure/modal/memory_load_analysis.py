@@ -5,7 +5,7 @@ import gzip
 import json
 from pathlib import Path
 from bench_evidence import read_samples, resource_summary
-from memory_load_evidence import projection_stability
+from memory_load_evidence import batch_measurements, projection_stability
 from mixed_evidence import parse_client_ledger, business_results
 from smoke import RUNS, save_json
 
@@ -43,6 +43,8 @@ def analyze(directory):
         pg_resources=resource_summary(read_samples(gzip.decompress(pg_path.read_bytes()).decode()),window)
         report['diagnostic_resources'].update({k:v for k,v in pg_resources.items() if k.startswith('postgres_')})
     report['diagnostic_projection']=projection_stability(samples,window)
+    if 'batch_size' in report['memory_journal']:
+        report['diagnostic_projector_batches']=batch_measurements(samples,window)
     report['memory_journal']['diagnostic_pending_peak']=report['diagnostic_projection'].get('peak_pending')
     selected=[f['prom'] for f in read_samples(samples) if window.get('window_started_ms') is not None
               and window.get('window_ended_ms') is not None and window['window_started_ms'] <= f['epoch_ms'] <= window['window_ended_ms']]
@@ -50,8 +52,8 @@ def analyze(directory):
     for timer in ('lock_wait','lock_hold','confirm','projection'):
         count='portal_memory_'+timer+'_seconds_count';total='portal_memory_'+timer+'_seconds_sum'
         pairs=[(s[count],s[total]) for s in selected if count in s and total in s]
-        n=pairs[-1][0]-pairs[0][0] if len(pairs)>=2 else 0
-        timers[timer]=dict(samples=n,mean_ms=1000*(pairs[-1][1]-pairs[0][1])/n if n>0 else None,
+        n=pairs[-1][0]-pairs[0][0] if len(pairs)>=2 else None
+        timers[timer]=dict(samples=n,mean_ms=1000*(pairs[-1][1]-pairs[0][1])/n if n and n>0 else None,
             peak_observed_max_ms=max((s['portal_memory_'+timer+'_seconds_max']*1000 for s in selected if 'portal_memory_'+timer+'_seconds_max' in s),default=None))
     report['diagnostic_memory_timers']=timers
     if not samples and (directory/'metrics.prom').exists():

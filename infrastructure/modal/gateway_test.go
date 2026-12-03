@@ -241,3 +241,41 @@ func TestPublishedCatalogBenchmarkScope(t *testing.T) {
 		}
 	}
 }
+func TestStudentSelectionRoutesStayInFixture(t *testing.T) {
+	for _, test := range []struct {
+		method, path, query string
+		allowed             bool
+	}{
+		{"GET", "/api/v1/courses/94000000-0000-4000-8000-000000000192/sections", termQuery, true},
+		{"GET", "/api/v1/courses/94000000-0000-4000-8000-000000000000/sections", termQuery, false},
+		{"GET", "/api/v1/courses/94000000-0000-4000-8000-000000000192/sections", "", false},
+		{"POST", "/api/v1/sections/92000000-0000-4000-8000-000000000193/enrollments", "", false},
+		{"POST", "/api/v1/sections/92000000-0000-4000-8000-000000000001/enrollments", "", true},
+		{"POST", "/api/v1/sections/93000000-0000-4000-8000-000000000001/enrollments", "", true},
+		{"POST", "/api/v1/sections/93000000-0000-4000-8000-000000000001/enrollments", "extra=1", false},
+		{"GET", "/actuator/prometheus", "", false},
+	} {
+		if selectionPermitted(test.method, test.path, test.query) != test.allowed {
+			t.Errorf("unexpected routing decision for %s %s?%s", test.method, test.path, test.query)
+		}
+	}
+}
+
+func TestCampusRoutesStayInFixture(t *testing.T) {
+	for _, tc := range []struct {
+		method, path, query string
+		want                bool
+	}{
+		{"GET", "/api/v1/courses/94000000-0000-4000-8000-000000000120/sections", termQuery, true},
+		{"GET", "/api/v1/courses/94000000-0000-4000-8000-000000000121/sections", termQuery, false},
+		{"GET", "/api/v1/courses/94000000-0000-4000-8000-000000000001/sections", "", false},
+		{"POST", "/api/v1/sections/92000000-0000-4000-8000-000000001440/enrollments", "", true},
+		{"POST", "/api/v1/sections/92000000-0000-4000-8000-000000001441/enrollments", "", false},
+		{"POST", "/api/v1/sections/92000000-0000-4000-8000-000000000000/enrollments", "", false},
+		{"GET", "/actuator/prometheus", "", false},
+	} {
+		if campusPermitted(tc.method, tc.path, tc.query) != tc.want {
+			t.Errorf("unexpected campus routing decision: %s %s", tc.method, tc.path)
+		}
+	}
+}

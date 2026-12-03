@@ -1,0 +1,241 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="atmap-poster" width="1500" height="930" viewBox="0 0 1500 930" role="img" aria-labelledby="atmap-title atmap-desc">
+<title id="atmap-title">Архитектура SDU Portal</title>
+<desc id="atmap-desc">Студент входит через Next.js. Облачный k6 обращается через TLS-туннель Modal, шлюз и HAProxy. Spring Security проверяет сессию и аккаунт. Backend читает PostgreSQL или выполняет регистрацию в одном из двух режимов. Обычный режим использует одну SQL-транзакцию. В режиме кампусного прогона RAM-движок ждёт подтверждения RabbitMQ, после чего фоновый обработчик сохраняет события в PostgreSQL. Отдельно показаны закрытый мониторинг и архив результатов.</desc>
+<defs>
+  <radialGradient id="atmap-bg" cx="0.16" cy="0.02" r="1"><stop stop-color="#25223b"/><stop offset="0.64" stop-color="#151829"/><stop offset="1" stop-color="#121623"/></radialGradient>
+  <linearGradient id="atmap-pgfill" x2="1" y2="1"><stop stop-color="#194648"/><stop offset="1" stop-color="#163334"/></linearGradient>
+  <pattern id="atmap-grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="0.8" fill="#7b7992" opacity=".22"/></pattern>
+<marker id="atmap-arr-web" viewBox="0 0 9 9" refX="8.2" refY="4.5" markerWidth="6.8" markerHeight="6.8" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L8 4.5 L1 8" fill="none" stroke="#c4b2fe" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"/></marker>
+<marker id="atmap-arr-bench" viewBox="0 0 9 9" refX="8.2" refY="4.5" markerWidth="6.8" markerHeight="6.8" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L8 4.5 L1 8" fill="none" stroke="#88cafa" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"/></marker>
+<marker id="atmap-arr-secure" viewBox="0 0 9 9" refX="8.2" refY="4.5" markerWidth="6.8" markerHeight="6.8" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L8 4.5 L1 8" fill="none" stroke="#aba0d1" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"/></marker>
+<marker id="atmap-arr-sql" viewBox="0 0 9 9" refX="8.2" refY="4.5" markerWidth="6.8" markerHeight="6.8" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L8 4.5 L1 8" fill="none" stroke="#83dccc" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"/></marker>
+<marker id="atmap-arr-ram" viewBox="0 0 9 9" refX="8.2" refY="4.5" markerWidth="6.8" markerHeight="6.8" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L8 4.5 L1 8" fill="none" stroke="#fcbb84" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"/></marker>
+<marker id="atmap-arr-ops" viewBox="0 0 9 9" refX="8.2" refY="4.5" markerWidth="6.8" markerHeight="6.8" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1 L8 4.5 L1 8" fill="none" stroke="#acbada" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"/></marker>
+<symbol id="atmap-i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.3"/><path d="M5 19v-1.2a7 6 0 0 1 14 0V19"/></g></symbol>
+<symbol id="atmap-i-browser" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="15" rx="2.5"/><path d="M3 8h18m-14-2h.1m2 0h.1"/></g></symbol>
+<symbol id="atmap-i-pulse" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13h4l3-7 4 13 3-9 2 3h4"/></g></symbol>
+<symbol id="atmap-i-tunnel" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="6" height="14" rx="2"/><rect x="15" y="5" width="6" height="14" rx="2"/><path d="M6 12h12"/></g></symbol>
+<symbol id="atmap-i-proxy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h6m0 0 5-6h7M9 12l5 6h7m-3-15 3 3-3 3m0 6 3 3-3 3"/></g></symbol>
+<symbol id="atmap-i-shield" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 20 6v5c0 4.5-3.2 7.6-8 10-4.8-2.4-8-5.5-8-10V6l8-3Z"/><path d="m8.5 11.8 2.3 2.3 4.7-4.7"/></g></symbol>
+<symbol id="atmap-i-layers" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8 9-5 9 5-9 5-9-5Zm0 4 9 5 9-5m-18 4 9 5 9-5"/></g></symbol>
+<symbol id="atmap-i-key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="9" r="4.5"/><path d="m12 12 7 7h3m-6-6 2-2"/></g></symbol>
+<symbol id="atmap-i-book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v14m0-14c-2-2-6.5-2.5-9-1v13c2.7-1.2 6.7-1.1 9 2 2.4-3.1 6.3-3.2 9-2V5c-2.5-1.5-7-1-9 1Z"/></g></symbol>
+<symbol id="atmap-i-sql" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6-5 6 5 6m8-12 5 6-5 6M14 4l-4 16"/></g></symbol>
+<symbol id="atmap-i-memory" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="5.5" width="13" height="13" rx="2.5"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 3v2m6-2v2M9 19v2m6-2v2M3 9h2m-2 6h2m14-6h2m-2 6h2"/></g></symbol>
+<symbol id="atmap-i-queue" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7.5 9v6m4.5-6v6m4.5-6v6"/></g></symbol>
+<symbol id="atmap-i-worker" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10m-10 5h7m-7 5h4m7-8 6 5-6 5v-10Z"/></g></symbol>
+<symbol id="atmap-i-pg" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.6 3.6 3 8 3s8-1.4 8-3V6M4 12c0 1.6 3.6 3 8 3s8-1.4 8-3"/></g></symbol>
+<symbol id="atmap-i-chart" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v17h18M7 15l4-5 3 2 6-7"/></g></symbol>
+<symbol id="atmap-i-archive" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8v12h14V8M3 4h18v4H3zM9 12h6"/></g></symbol>
+<symbol id="atmap-i-runner" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 6 6 6-6 6m7 0h7"/></g></symbol>
+<symbol id="atmap-i-screen" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="15" rx="2"/><path d="M8 21h8m-4-3v3"/></g></symbol>
+<symbol id="atmap-i-data" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18h16M6 15v-3m6 3V6m6 9v-5"/></g></symbol>
+</defs>
+<style>
+#atmap-poster{display:block;width:100%;height:auto;color-scheme:dark;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+#atmap-poster text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+#atmap-poster .atmap-title{fill:#f7f7fd;font-size:38px;font-weight:700;letter-spacing:-1.3px}
+#atmap-poster .atmap-sub{fill:#bfc0d1;font-size:16px}
+#atmap-poster .atmap-stitle{fill:#e4e5f2;font-size:17px;font-weight:650;letter-spacing:-.35px}
+#atmap-poster .atmap-ntag{font-size:10px;font-weight:700;letter-spacing:.7px}
+#atmap-poster .atmap-name{fill:#f3f3fc;font-size:17px;font-weight:680;letter-spacing:-.35px}
+#atmap-poster .atmap-small{fill:#c1c8d6;font-size:12.6px}
+#atmap-poster .atmap-edge-label{font-size:12.2px;font-weight:550;paint-order:stroke;stroke:#1a1c2c;stroke-width:5;stroke-linejoin:round;stroke-linecap:round}
+#atmap-poster .atmap-foot{fill:#aeb3c6;font-size:12.4px}
+</style>
+<rect width="1500" height="930" rx="22" fill="url(#atmap-bg)"/><rect width="1500" height="930" rx="22" fill="url(#atmap-grid)"/>
+<text x="38" y="52" class="atmap-title">Архитектура SDU Portal</text>
+<text x="40" y="81" class="atmap-sub">От запроса студента до записи в PostgreSQL и сверки результатов.</text>
+<path d="M915 38h28" fill="none" stroke="#c4b2fe" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-web)"/>
+<text x="950" y="42" class="atmap-foot" >HTTP / контроль доступа</text>
+<path d="M1155 38h28" fill="none" stroke="#83dccc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-sql)"/>
+<text x="1190" y="42" class="atmap-foot" >Синхронная SQL-запись</text>
+<path d="M915 67h28" fill="none" stroke="#fcbb84" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-ram)"/>
+<text x="950" y="71" class="atmap-foot" >Событие / RabbitMQ</text>
+<path d="M1155 67h28" fill="none" stroke="#acbada" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-ops)" stroke-dasharray="5 5"/>
+<text x="1190" y="71" class="atmap-foot" >Мониторинг и сверка</text>
+<rect x="28" y="108" width="610" height="212" rx="15" fill="#1a1c2c" fill-opacity=".89" stroke="#383a50"/>
+<text x="48" y="138" class="atmap-stitle" >Вход в систему</text>
+<rect x="669" y="108" width="802" height="212" rx="15" fill="#1a1c2c" fill-opacity=".89" stroke="#383a50"/>
+<text x="689" y="138" class="atmap-stitle" >Безопасность и сессия</text>
+<rect x="28" y="338" width="1443" height="365" rx="15" fill="#1a1c2c" fill-opacity=".89" stroke="#383a50"/>
+<text x="48" y="368" class="atmap-stitle" >Учебные данные и регистрация</text>
+<rect x="28" y="719" width="1443" height="167" rx="15" fill="#1a1c2c" fill-opacity=".89" stroke="#383a50"/>
+<text x="48" y="749" class="atmap-stitle" >Мониторинг, сверка и результаты</text>
+<path d="M188 183 H249" fill="none" stroke="#c4b2fe" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-web)"/>
+<text x="218" y="175" class="atmap-edge-label" text-anchor="middle" fill="#c4b2fe">HTTPS</text>
+<path d="M431 183 H649 Q655 183 655 189 V209 H692" fill="none" stroke="#c4b2fe" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-web)"/>
+<text x="533" y="174" class="atmap-edge-label" text-anchor="middle" fill="#c4b2fe">/api/v1</text>
+<path d="M188 268 H241" fill="none" stroke="#88cafa" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-bench)"/>
+<text x="214" y="258" class="atmap-edge-label" text-anchor="middle" fill="#88cafa">HTTPS</text>
+<path d="M427 268 H488" fill="none" stroke="#88cafa" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-bench)"/>
+<text x="458" y="258" class="atmap-edge-label" text-anchor="middle" fill="#88cafa">HTTP</text>
+<path d="M614 268 H649 Q655 268 655 262 V223 H692" fill="none" stroke="#88cafa" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-bench)"/>
+<text x="646" y="289" class="atmap-edge-label" text-anchor="middle" fill="#88cafa">TLS</text>
+<path d="M897 204 H938 V177 H980" fill="none" stroke="#aba0d1" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-secure)"/>
+<text x="936" y="167" class="atmap-edge-label" text-anchor="middle" fill="#aba0d1">сессия</text>
+<path d="M897 228 H938 V267 H980" fill="none" stroke="#aba0d1" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-secure)"/>
+<text x="937" y="286" class="atmap-edge-label" text-anchor="middle" fill="#aba0d1">статус</text>
+<path d="M1172 267 H1385 V479" fill="none" stroke="#aba0d1" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-secure)"/>
+<text x="1275" y="259" class="atmap-edge-label" text-anchor="middle" fill="#aba0d1">Accounts.valid</text>
+<path d="M789 252 V396" fill="none" stroke="#c4b2fe" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-web)"/>
+<text x="801" y="314" class="atmap-edge-label" text-anchor="start" fill="#c4b2fe">роль · CSRF</text>
+<path d="M913 426 H1195 Q1202 426 1202 433 V507 H1234" fill="none" stroke="#83dccc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-sql)"/>
+<text x="1065" y="419" class="atmap-edge-label" text-anchor="middle" fill="#83dccc">каталог и секции · SELECT</text>
+<path d="M671 425 H294 Q286 425 286 433 V492" fill="none" stroke="#83dccc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-sql)"/>
+<text x="458" y="417" class="atmap-edge-label" text-anchor="middle" fill="#83dccc">синхронная команда</text>
+<path d="M756 469 V510" fill="none" stroke="#fcbb84" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-ram)"/>
+<text x="769" y="495" class="atmap-edge-label" text-anchor="start" fill="#fcbb84">команда</text>
+<path d="M861 535 H958" fill="none" stroke="#fcbb84" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-ram)"/>
+<text x="909" y="526" class="atmap-edge-label" text-anchor="middle" fill="#fcbb84">publish</text>
+<path d="M958 561 H861" fill="none" stroke="#fcbb84" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-ram)"/>
+<text x="909" y="581" class="atmap-edge-label" text-anchor="middle" fill="#fcbb84">confirm</text>
+<path d="M1038 572 V611" fill="none" stroke="#fcbb84" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-ram)"/>
+<text x="1051" y="600" class="atmap-edge-label" text-anchor="start" fill="#fcbb84">доставка</text>
+<path d="M1132 639 H1170 Q1177 639 1177 632 V553 H1234" fill="none" stroke="#fcbb84" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-ram)"/>
+<text x="1192" y="634" class="atmap-edge-label" text-anchor="start" fill="#fcbb84">SQL TX</text>
+<path d="M287 565 V671 Q287 679 295 679 H1314 Q1322 679 1322 671 V596" fill="none" stroke="#83dccc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-sql)"/>
+<text x="682" y="673" class="atmap-edge-label" text-anchor="middle" fill="#83dccc">COMMIT · места, зачисление, аудит, идемпотентный результат</text>
+<path d="M209 785 H362" fill="none" stroke="#acbada" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-ops)" stroke-dasharray="5 5"/>
+<text x="282" y="777" class="atmap-edge-label" text-anchor="middle" fill="#acbada">PromQL</text>
+<path d="M557 785 H692" fill="none" stroke="#acbada" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-ops)" stroke-dasharray="5 5"/>
+<text x="622" y="777" class="atmap-edge-label" text-anchor="middle" fill="#acbada">scrape</text>
+<path d="M232 844 H248 Q255 844 255 838 V813 Q255 807 262 807 H332 Q338 807 338 801 V796 H362" fill="none" stroke="#acbada" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-ops)" stroke-dasharray="5 5"/>
+<text x="286" y="832" class="atmap-edge-label" text-anchor="middle" fill="#acbada">live API</text>
+<path d="M362 855 H232" fill="none" stroke="#acbada" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-ops)" stroke-dasharray="5 5"/>
+<text x="284" y="872" class="atmap-edge-label" text-anchor="middle" fill="#acbada">чтение архива</text>
+<path d="M692 855 H557" fill="none" stroke="#acbada" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-ops)" stroke-dasharray="5 5"/>
+<text x="624" y="847" class="atmap-edge-label" text-anchor="middle" fill="#acbada">отчёт</text>
+<path d="M939 785 H1403 Q1410 785 1410 778 V596" fill="none" stroke="#acbada" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-ops)" stroke-dasharray="5 5"/>
+<text x="1256" y="777" class="atmap-edge-label" text-anchor="middle" fill="#acbada">статистика PostgreSQL</text>
+<path d="M939 855 H1448 Q1454 855 1454 848 V567 H1441" fill="none" stroke="#acbada" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#atmap-arr-ops)" stroke-dasharray="5 5"/>
+<text x="1257" y="849" class="atmap-edge-label" text-anchor="middle" fill="#acbada">проверка SQL-инвариантов</text>
+<g><title>Студент — Браузер</title>
+<rect x="52" y="157" width="136" height="54" rx="10" fill="#302b45" stroke="#c4b2fe" stroke-opacity="0.42" stroke-width="1.1"/>
+<use href="#atmap-i-user" x="62" y="167" width="20" height="20" color="#c4b2fe"/>
+<text x="89" y="182" class="atmap-name" >Студент</text>
+<text x="64" y="201" class="atmap-small" >Браузер</text>
+</g>
+<g><title>Next.js / BFF — Student Portal</title>
+<rect x="249" y="157" width="182" height="54" rx="10" fill="#302b45" stroke="#c4b2fe" stroke-opacity="0.42" stroke-width="1.1"/>
+<use href="#atmap-i-browser" x="259" y="167" width="20" height="20" color="#c4b2fe"/>
+<text x="286" y="182" class="atmap-name" >Next.js / BFF</text>
+<text x="261" y="201" class="atmap-small" >Student Portal</text>
+</g>
+<g><title>k6 — Modal Function</title>
+<rect x="52" y="241" width="136" height="54" rx="10" fill="#24374b" stroke="#88cafa" stroke-opacity="0.42" stroke-width="1.1"/>
+<use href="#atmap-i-pulse" x="62" y="251" width="20" height="20" color="#88cafa"/>
+<text x="89" y="266" class="atmap-name" >k6</text>
+<text x="64" y="285" class="atmap-small" >Modal Function</text>
+</g>
+<g><title>Modal + шлюз — TLS-туннель · ключ стенда</title>
+<rect x="241" y="241" width="186" height="54" rx="10" fill="#24374b" stroke="#88cafa" stroke-opacity="0.42" stroke-width="1.1"/>
+<use href="#atmap-i-tunnel" x="251" y="251" width="20" height="20" color="#88cafa"/>
+<text x="278" y="266" class="atmap-name" >Modal + шлюз</text>
+<text x="253" y="285" class="atmap-small" >TLS-туннель · ключ стенда</text>
+</g>
+<g><title>HAProxy — Балансировщик</title>
+<rect x="488" y="241" width="126" height="54" rx="10" fill="#24374b" stroke="#88cafa" stroke-opacity="0.42" stroke-width="1.1"/>
+<use href="#atmap-i-proxy" x="498" y="251" width="20" height="20" color="#88cafa"/>
+<text x="525" y="266" class="atmap-name" >HAProxy</text>
+<text x="500" y="285" class="atmap-small" >Балансировщик</text>
+</g>
+<g><title>Spring Security — Spring Boot / Tomcat · Аутентификация и доступ</title>
+<rect x="692" y="178" width="205" height="74" rx="10" fill="#2c2b42" stroke="#aba0d1" stroke-opacity="0.42" stroke-width="1.1"/>
+<use href="#atmap-i-shield" x="702" y="188" width="20" height="20" color="#aba0d1"/>
+<text x="729" y="203" class="atmap-name" >Spring Security</text>
+<text x="704" y="222" class="atmap-small" >Spring Boot / Tomcat</text>
+<text x="704" y="238" class="atmap-small" >Аутентификация и доступ</text>
+</g>
+<g><title>Redis Sessions — Контекст HTTP-сессии</title>
+<rect x="980" y="150" width="192" height="54" rx="10" fill="#2c2b42" stroke="#aba0d1" stroke-opacity="0.42" stroke-width="1.1"/>
+<use href="#atmap-i-layers" x="990" y="160" width="20" height="20" color="#aba0d1"/>
+<text x="1017" y="175" class="atmap-name" >Redis Sessions</text>
+<text x="992" y="194" class="atmap-small" >Контекст HTTP-сессии</text>
+</g>
+<g><title>Статус аккаунта — Состояние учётной записи</title>
+<rect x="980" y="240" width="192" height="54" rx="10" fill="#2c2b42" stroke="#aba0d1" stroke-opacity="0.42" stroke-width="1.1"/>
+<use href="#atmap-i-key" x="990" y="250" width="20" height="20" color="#aba0d1"/>
+<text x="1017" y="265" class="atmap-name" >Статус аккаунта</text>
+<text x="992" y="284" class="atmap-small" >Состояние учётной записи</text>
+</g>
+<g><title>Учебные модули — Каталог · секции · расписание · Правила · владение · регистрация</title>
+<rect x="671" y="396" width="242" height="73" rx="10" fill="#302b45" stroke="#c4b2fe" stroke-opacity="0.42" stroke-width="1.1"/>
+<use href="#atmap-i-book" x="681" y="406" width="20" height="20" color="#c4b2fe"/>
+<text x="708" y="421" class="atmap-name" >Учебные модули</text>
+<text x="683" y="440" class="atmap-small" >Каталог · секции · расписание</text>
+<text x="683" y="456" class="atmap-small" >Правила · владение · регистрация</text>
+</g>
+<g><title>SQL-транзакция — Проверки и блокировки · Ответ после COMMIT</title>
+<rect x="159" y="492" width="255" height="73" rx="10" fill="#243d3b" stroke="#83dccc" stroke-opacity="0.42" stroke-width="1.1"/>
+<use href="#atmap-i-sql" x="169" y="502" width="20" height="20" color="#83dccc"/>
+<text x="196" y="517" class="atmap-name" >SQL-транзакция</text>
+<text x="171" y="536" class="atmap-small" >Проверки и блокировки</text>
+<text x="171" y="552" class="atmap-small" >Ответ после COMMIT</text>
+</g>
+<g><title>RAM-движок — Владелец состояния секций · HTTP 201 после confirm</title>
+<rect x="649" y="510" width="212" height="74" rx="10" fill="#3b312e" stroke="#fcbb84" stroke-opacity="0.42" stroke-width="1.1"/>
+<use href="#atmap-i-memory" x="659" y="520" width="20" height="20" color="#fcbb84"/>
+<text x="686" y="535" class="atmap-name" >RAM-движок</text>
+<text x="661" y="554" class="atmap-small" >Владелец состояния секций</text>
+<text x="661" y="570" class="atmap-small" >HTTP 201 после confirm</text>
+</g>
+<g><title>RabbitMQ — Quorum queue</title>
+<rect x="958" y="509" width="174" height="63" rx="10" fill="#3b312e" stroke="#fcbb84" stroke-opacity="0.42" stroke-width="1.1"/>
+<use href="#atmap-i-queue" x="968" y="519" width="20" height="20" color="#fcbb84"/>
+<text x="995" y="534" class="atmap-name" >RabbitMQ</text>
+<text x="970" y="553" class="atmap-small" >Quorum queue</text>
+</g>
+<g><title>Проектор — ACK после COMMIT</title>
+<rect x="958" y="611" width="174" height="57" rx="10" fill="#3b312e" stroke="#fcbb84" stroke-opacity="0.42" stroke-width="1.1"/>
+<use href="#atmap-i-worker" x="968" y="621" width="20" height="20" color="#fcbb84"/>
+<text x="995" y="636" class="atmap-name" >Проектор</text>
+<text x="970" y="655" class="atmap-small" >ACK после COMMIT</text>
+</g>
+<g><title>PostgreSQL — Приватный Sidecar · Места и зачисления · Аудит · идемпотентность · Миграции Flyway</title>
+<rect x="1234" y="479" width="207" height="117" rx="10" fill="url(#atmap-pgfill)" stroke="#83dccc" stroke-opacity="0.8" stroke-width="1.6"/>
+<use href="#atmap-i-pg" x="1244" y="489" width="20" height="20" color="#83dccc"/>
+<text x="1271" y="504" class="atmap-name" >PostgreSQL</text>
+<text x="1246" y="523" class="atmap-small" >Приватный Sidecar</text>
+<text x="1246" y="539" class="atmap-small" >Места и зачисления</text>
+<text x="1246" y="555" class="atmap-small" >Аудит · идемпотентность</text>
+<text x="1246" y="571" class="atmap-small" >Миграции Flyway</text>
+</g>
+<g><title>Grafana — Локальный стенд</title>
+<rect x="52" y="760" width="157" height="49" rx="10" fill="#2a3040" stroke="#acbada" stroke-opacity="0.42" stroke-width="1.1"/>
+<use href="#atmap-i-chart" x="62" y="770" width="20" height="20" color="#acbada"/>
+<text x="89" y="785" class="atmap-name" >Grafana</text>
+<text x="64" y="804" class="atmap-small" >Локальный стенд</text>
+</g>
+<g><title>Prometheus — Закрытый источник метрик</title>
+<rect x="362" y="760" width="195" height="49" rx="10" fill="#2a3040" stroke="#acbada" stroke-opacity="0.42" stroke-width="1.1"/>
+<use href="#atmap-i-pulse" x="372" y="770" width="20" height="20" color="#acbada"/>
+<text x="399" y="785" class="atmap-name" >Prometheus</text>
+<text x="374" y="804" class="atmap-small" >Закрытый источник метрик</text>
+</g>
+<g><title>Actuator / exporter — Метрики JVM и PostgreSQL</title>
+<rect x="692" y="760" width="247" height="49" rx="10" fill="#2a3040" stroke="#acbada" stroke-opacity="0.42" stroke-width="1.1"/>
+<use href="#atmap-i-data" x="702" y="770" width="20" height="20" color="#acbada"/>
+<text x="729" y="785" class="atmap-name" >Actuator / exporter</text>
+<text x="704" y="804" class="atmap-small" >Метрики JVM и PostgreSQL</text>
+</g>
+<g><title>Performance Lab — Администрирование</title>
+<rect x="52" y="829" width="180" height="49" rx="10" fill="#2a3040" stroke="#acbada" stroke-opacity="0.42" stroke-width="1.1"/>
+<use href="#atmap-i-screen" x="62" y="839" width="20" height="20" color="#acbada"/>
+<text x="89" y="854" class="atmap-name" >Performance Lab</text>
+<text x="64" y="873" class="atmap-small" >Администрирование</text>
+</g>
+<g><title>Архив прогона — Локальные результаты</title>
+<rect x="362" y="829" width="195" height="49" rx="10" fill="#2a3040" stroke="#acbada" stroke-opacity="0.42" stroke-width="1.1"/>
+<use href="#atmap-i-archive" x="372" y="839" width="20" height="20" color="#acbada"/>
+<text x="399" y="854" class="atmap-name" >Архив прогона</text>
+<text x="374" y="873" class="atmap-small" >Локальные результаты</text>
+</g>
+<g><title>Modal runner — Сверка k6 и SQL · cleanup</title>
+<rect x="692" y="829" width="247" height="49" rx="10" fill="#2a3040" stroke="#acbada" stroke-opacity="0.42" stroke-width="1.1"/>
+<use href="#atmap-i-runner" x="702" y="839" width="20" height="20" color="#acbada"/>
+<text x="729" y="854" class="atmap-name" >Modal runner</text>
+<text x="704" y="873" class="atmap-small" >Сверка k6 и SQL · cleanup</text>
+</g>
+<text x="40" y="912" class="atmap-foot" >Сплошная стрелка показывает вызов или событие. Пунктиром показан сбор метрик и проверок. Режим записи выбирается конфигурацией.</text>
+</svg>

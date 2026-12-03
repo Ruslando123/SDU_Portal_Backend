@@ -21,16 +21,41 @@ class MemoryProjector(private val sql: Sql, private val outcomes: DurableOutcome
     settings: EnrollmentSettings, private val memory: MemorySettings, manager: PlatformTransactionManager) {
     private val retention = settings.retentionSeconds
     private val transaction = TransactionTemplate(manager).apply { timeout = 10; propagationBehavior = org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW }
-    fun project(bytes: ByteArray) {
-        val event = MemoryEvent.decode(bytes, mapper)
-        val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-        transaction.executeWithoutResult {
-            sql.one("SELECT set_config('lock_timeout','2s',true),set_config('statement_timeout','5s',true)")
-            if (memory.projectorMode == "sql") {
-                requireNotNull(sql.one("SELECT enrollment.project_memory_decision(CAST(? AS jsonb),?,?,?,?) AS inserted",
-                    bytes.toString(Charsets.UTF_8), digest, event.operation.fingerprint(), event.outcome(mapper).body, retention))
-                return@executeWithoutResult
+    fun project(bytes: ByteArray) = projectBatch(listOf(bytes))
+
+    fun projectBatch(deliveries: List<ByteArray>) {
+        require(deliveries.size in 1..memory.projectorBatchSize)
+        if (memory.projectorMode == "sql") {
+            val decisions = deliveries.map { bytes ->
+                val event = MemoryEvent.decode(bytes, mapper)
+                SqlDecision(bytes.toString(Charsets.UTF_8), hash(bytes), event.operation.fingerprint(), event.outcome(mapper).body)
             }
+            transaction.executeWithoutResult {
+                configureTransaction()
+                for (decision in decisions) {
+                    requireNotNull(sql.one("SELECT enrollment.project_memory_decision(CAST(? AS jsonb),?,?,?,?) AS inserted",
+                        decision.json, decision.hash, decision.fingerprint, decision.response, retention))
+                }
+            }
+            return
+        }
+        projectJdbc(deliveries.single())
+    }
+
+    private data class SqlDecision(val json: String, val hash: String, val fingerprint: ByteArray, val response: String)
+
+    private fun configureTransaction() {
+        sql.one("SELECT set_config('lock_timeout','2s',true),set_config('statement_timeout','5s',true)")
+    }
+
+    private fun hash(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    private fun projectJdbc(bytes: ByteArray) {
+        val event = MemoryEvent.decode(bytes, mapper)
+        val digest = hash(bytes)
+        transaction.executeWithoutResult {
+            configureTransaction()
             // Immutable audit identity is a permanent inbox key, including after idempotency retention expires.
             val existing = sql.one("SELECT details->>'journalHash' AS hash FROM audit.audit_events WHERE audit_id=?", event.id)
             if (existing != null) {
