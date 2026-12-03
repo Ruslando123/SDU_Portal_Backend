@@ -11,10 +11,10 @@ The backend repository keeps its existing directory layout. The frontend is a Gi
 
 ## Get the project on another computer
 
-Authenticate Git for both private repositories, then:
+Use a GitHub account with read access to the private frontend repository. To clone the campus demo snapshot:
 
 ```sh
-git clone --recurse-submodules https://github.com/Ruslando123/SDU_Portal_Backend.git SDU_Portal
+git clone --branch codex/campus-registration-live --recurse-submodules https://github.com/Ruslando123/SDU_Portal_Backend.git SDU_Portal
 cd SDU_Portal
 ```
 

@@ -9,7 +9,7 @@ git clone --branch codex/campus-registration-live --recurse-submodules https://g
 cd SDU_Portal
 ```
 
-This private repository owns `backend/`, `infrastructure/` and shared `docs/`. `frontend/` is a Git submodule pinned to the separate private [Frontend repository](https://github.com/Ruslando123/SDU_Portal_Frontend). Authenticate Git for both repositories. If you already cloned without submodules, run `git submodule update --init --recursive`. See the [repository workflow](docs/repository-layout.md) for frontend editing and updates.
+This repository owns `backend/`, `infrastructure/` and shared `docs/`. `frontend/` is a Git submodule pinned to the separate private [Frontend repository](https://github.com/Ruslando123/SDU_Portal_Frontend). Use a GitHub account with read access to the frontend submodule. If you already cloned without submodules, run `git submodule update --init --recursive`. See the [repository workflow](docs/repository-layout.md) for frontend editing and updates.
 
 ## Project overview and problem statement
 
